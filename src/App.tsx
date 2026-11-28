@@ -12,6 +12,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import { NotificationProvider } from "./context/NotificationContext";
 import { ToastProvider } from "./context/ToastContext";
+import { ConfirmProvider } from "./context/ConfirmContext";
 import { OfflineQueueProvider } from "./context/OfflineQueueContext";
 import { useAuth } from "./hooks/useAuth";
 import { useToast } from "./hooks/useToast";
@@ -144,6 +145,7 @@ function AppShell() {
   return (
     <WebSocketProvider>
       <NotificationProvider>
+        <ConfirmProvider>
         <Routes>
 
               {/* ── Route publique ── */}
@@ -372,6 +374,7 @@ function AppShell() {
               <Route path="*" element={<Navigate to="/login" replace />} />
 
         </Routes>
+        </ConfirmProvider>
       </NotificationProvider>
     </WebSocketProvider>
   );

@@ -30,6 +30,7 @@ import { Button } from "../../../components/ui/Button/Button";
 import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, ResidenceADesservir, Tournee } from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminTourneesPage.css";
 
 // ─────────────────────────────────────────
@@ -435,6 +436,7 @@ export default function AdminTourneesPage() {
 
   const [selectedDate, setSelectedDate] = useState<string>(TODAY_ISO);
   const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useTournees({ date: selectedDate });
+  const confirmer = useConfirm();
 
   const { data: typesCollecte, isLoading: isLoadingTypes }  = useTypesCollecte();
   const { data: camions,       isLoading: isLoadingCamions } = useCamions();
@@ -494,6 +496,14 @@ export default function AdminTourneesPage() {
   };
 
   const handleAnnuler = async (id: number): Promise<void> => {
+    const tournee = tournees?.find(t => t.id === id);
+    const accord = await confirmer({
+      titre: "Annuler cette tournée ?",
+      message: `${tournee?.typeCollecteLibelle} du ${tournee?.dateTournee}, ${tournee?.chauffeurPrenom} ${tournee?.chauffeurNom}. Elle ne pourra plus être démarrée.`,
+      libelleAction: "Annuler la tournée",
+      libelleRetour: "Retour",
+    });
+    if (!accord) return;
     setAnnulPendingIds(prev => new Set(prev).add(id));
     try {
       await annulerTournee(id);

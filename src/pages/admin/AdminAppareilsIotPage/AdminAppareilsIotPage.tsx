@@ -33,6 +33,7 @@ import type {
   AppareilIotImportResultat,
   TypeAppareilIot,
 } from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminAppareilsIotPage.css";
 
 // ─────────────────────────────────────────
@@ -314,6 +315,7 @@ export default function AdminAppareilsIotPage() {
   const toast = useToast();
 
   const { data: appareils, isLoading } = useAppareilsIot();
+  const confirmer = useConfirm();
   const { data: camions, isLoading: isLoadingCamions } = useCamions();
   const { data: residences, isLoading: isLoadingResidences } = useResidences();
 
@@ -386,6 +388,13 @@ export default function AdminAppareilsIotPage() {
   };
 
   const handleDesactiver = async (id: number): Promise<void> => {
+    const materiel = appareils?.find(a => a.id === id)?.identifiantMateriel;
+    const accord = await confirmer({
+      titre: `Désactiver l'appareil ${materiel} ?`,
+      message: "Sa clé API sera refusée : ses envois ne seront plus acceptés. L'application ne permet pas de le réactiver ensuite.",
+      libelleAction: "Désactiver",
+    });
+    if (!accord) return;
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverAppareilIot(id);
@@ -404,6 +413,13 @@ export default function AdminAppareilsIotPage() {
   };
 
   const handleRegenererCle = async (id: number): Promise<void> => {
+    const materiel = appareils?.find(a => a.id === id)?.identifiantMateriel;
+    const accord = await confirmer({
+      titre: `Régénérer la clé de ${materiel} ?`,
+      message: "L'ancienne clé cessera immédiatement de fonctionner. L'appareil devra être reconfiguré avec la nouvelle, affichée une seule fois.",
+      libelleAction: "Régénérer la clé",
+    });
+    if (!accord) return;
     setPendingIds(prev => new Set(prev).add(id));
     try {
       const cree = await regenererCleAppareilIot(id);

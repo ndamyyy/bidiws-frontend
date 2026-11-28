@@ -23,6 +23,7 @@ import { Select }                           from "../../../components/ui/Select/
 import { useToast }                         from "../../../hooks/useToast";
 import { extractErrorMessage }              from "../../../utils/extractErrorMessage";
 import type { Residence, Arret, ApiError }  from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./ResidencesPage.css";
 
 // ─────────────────────────────────────────
@@ -148,7 +149,16 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
     }
   };
 
+  const confirmer = useConfirm();
+
   const handleDesactiver = async (id: number): Promise<void> => {
+    const passage = calendrier?.find(c => c.id === id);
+    const accord = await confirmer({
+      titre: "Désactiver ce passage ?",
+      message: `${passage?.typeCollecteLibelle}, ${JOUR_LABEL[passage?.jourSemaine ?? 0]} : il disparaîtra du calendrier. Pour le rétablir, il faudra l'ajouter de nouveau.`,
+      libelleAction: "Désactiver",
+    });
+    if (!accord) return;
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverCalendrier(id);
@@ -292,7 +302,16 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
     }
   };
 
+  const confirmer = useConfirm();
+
   const handleDesactiver = async (id: number): Promise<void> => {
+    const code = conteneurs?.find(c => c.id === id)?.code;
+    const accord = await confirmer({
+      titre: `Désactiver le conteneur ${code} ?`,
+      message: "L'application ne permet pas de le réactiver, et son code restera réservé dans cette résidence.",
+      libelleAction: "Désactiver",
+    });
+    if (!accord) return;
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverConteneur(id);

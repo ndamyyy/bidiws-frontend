@@ -26,6 +26,7 @@ import { Select } from "../../../components/ui/Select/Select";
 import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Role, Utilisateur } from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminUsersPage.css";
 
 // ─────────────────────────────────────────
@@ -359,6 +360,7 @@ const UserRow = ({
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirmer = useConfirm();
   const { data: utilisateurs, isLoading, isError } = useAdminUtilisateurs();
   const { data: villes, isLoading: isLoadingVilles } = useVilles();
 
@@ -405,6 +407,15 @@ export default function AdminUsersPage() {
     : utilisateursListe.filter(u => u.role === filtreRole);
 
   const handleToggle = async (u: Utilisateur): Promise<void> => {
+    // Seule la désactivation est sensible ; la réactivation est directe.
+    if (u.actif) {
+      const accord = await confirmer({
+        titre: `Désactiver ${u.prenom} ${u.nom} ?`,
+        message: "Cette personne ne pourra plus utiliser l'application. Vous pourrez réactiver son compte.",
+        libelleAction: "Désactiver",
+      });
+      if (!accord) return;
+    }
     setPendingIds(prev => new Set(prev).add(u.id));
     try {
       if (u.actif) {

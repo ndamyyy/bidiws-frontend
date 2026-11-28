@@ -21,6 +21,7 @@ import { useToast }                    from "../../../hooks/useToast";
 import { extractErrorMessage }         from "../../../utils/extractErrorMessage";
 import { validerArretOffline, signalerIncidentOffline, OfflineQueuedError } from "../../../utils/offlineQueue";
 import type { Arret, ApiError }        from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./ChauffeurTourneePage.css";
 
 // ─────────────────────────────────────────
@@ -334,6 +335,7 @@ export default function ChauffeurTourneePage() {
   // ── Tournée du jour du chauffeur connecté ──
   const chauffeurId = utilisateur?.id;
   const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useMaTourneeAujourdhui(chauffeurId);
+  const confirmer = useConfirm();
   const tournee = tournees?.[0];
   const { data: typesCollecte } = useTypesCollecte();
   const typeCode = typesCollecte?.find(tc => tc.id === tournee?.typeCollecteId)?.code;
@@ -481,6 +483,13 @@ export default function ChauffeurTourneePage() {
   // ── Terminer la tournée : appel serveur réel, puis refetch ──
   const handleTerminer = async (): Promise<void> => {
     if (!tournee) return;
+    const accord = await confirmer({
+      titre: "Terminer la tournée ?",
+      message: "La clôture est définitive : les arrêts ne pourront plus être modifiés.",
+      libelleAction: "Terminer la tournée",
+      variante: "primary",
+    });
+    if (!accord) return;
     setTerminerError("");
     setIsTerminating(true);
     try {

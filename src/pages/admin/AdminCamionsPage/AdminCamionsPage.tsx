@@ -18,6 +18,7 @@ import { Select } from "../../../components/ui/Select/Select";
 import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Camion } from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminCamionsPage.css";
 
 // ─────────────────────────────────────────
@@ -257,6 +258,7 @@ const CamionRow = ({
 export default function AdminCamionsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirmer = useConfirm();
   const { data: camions, isLoading } = useCamions();
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
@@ -282,6 +284,13 @@ export default function AdminCamionsPage() {
   };
 
   const handleDesactiver = async (id: number): Promise<void> => {
+    const immat = camions?.find(c => c.id === id)?.immatriculation;
+    const accord = await confirmer({
+      titre: `Désactiver le camion ${immat} ?`,
+      message: "L'application ne permet pas de le réactiver ensuite.",
+      libelleAction: "Désactiver",
+    });
+    if (!accord) return;
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverCamion(id);

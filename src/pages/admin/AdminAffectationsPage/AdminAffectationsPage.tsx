@@ -20,6 +20,7 @@ import { Select } from "../../../components/ui/Select/Select";
 import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, ChauffeurCamion } from "../../../types";
+import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminAffectationsPage.css";
 
 // ─────────────────────────────────────────
@@ -36,6 +37,7 @@ const TODAY_ISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStar
 export default function AdminAffectationsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirmer = useConfirm();
 
   const { data: camions, isLoading: isLoadingCamions } = useCamions();
   const { data: utilisateurs, isLoading: isLoadingUsers } = useAdminUtilisateurs();
@@ -107,6 +109,12 @@ export default function AdminAffectationsPage() {
   };
 
   const handleTerminer = async (a: ChauffeurCamion): Promise<void> => {
+    const accord = await confirmer({
+      titre: "Terminer cette affectation ?",
+      message: `${a.chauffeurPrenom} ${a.chauffeurNom} ne sera plus affecté au camion ${a.camionImmatriculation} ; la date de fin enregistrée sera aujourd'hui.`,
+      libelleAction: "Terminer l'affectation",
+    });
+    if (!accord) return;
     const key = `${a.chauffeurId}-${a.camionId}`;
     setPendingKeys(prev => new Set(prev).add(key));
     try {
