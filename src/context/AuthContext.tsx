@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { login as apiLogin, logout as apiLogout, getMe } from "../api/auth.api";
-import { getToken, removeToken } from "../api/tokenStorage";
+import { getToken } from "../api/tokenStorage";
 import { redirectByRole } from "../utils/redirectByRole";
 import type { AuthUser, LoginRequest, Utilisateur } from "../types";
 import { AuthContext, type AuthContextType } from "./AuthContextValue";
@@ -54,10 +54,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const utilisateur = await getMe();
         if (cancelled) return;
         localStorage.setItem("bidiws_user", JSON.stringify(utilisateur));
-        setAuthUser({ token, utilisateur });
+        // Relu après getMe() : le token a pu être renouvelé entre-temps.
+        setAuthUser({ token: (await getToken()) ?? token, utilisateur });
       } catch {
-        await removeToken();
-        localStorage.removeItem("bidiws_user");
+        // Les jetons ne sont pas effacés ici : l'intercepteur le fait
+        // quand la session est réellement perdue. Un backend injoignable
+        // ne doit pas détruire une session encore valide.
       }
     };
 
@@ -85,7 +87,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await apiLogin(data);
       const utilisateur = await getMe();
       localStorage.setItem("bidiws_user", JSON.stringify(utilisateur));
-      setAuthUser({ token: response.token, utilisateur });
+      setAuthUser({ token: response.accessToken, utilisateur });
       navigate(redirectByRole[utilisateur.role]);
       return utilisateur;
     } finally {

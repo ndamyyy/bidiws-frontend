@@ -3,7 +3,8 @@
 // Fichier : src/api/auth.api.ts
 // ============================================================
 
-import apiClient, { removeToken, setToken } from "./axios";
+import apiClient from "./axios";
+import { removeTokens, setTokens } from "./tokenStorage";
 import type { AuthResponse, InscriptionResponse, LoginRequest, RegisterRequest, Utilisateur } from "../types";
 
 // ─────────────────────────────────────────
@@ -13,7 +14,7 @@ import type { AuthResponse, InscriptionResponse, LoginRequest, RegisterRequest, 
 
 export const login = async (data: LoginRequest): Promise<AuthResponse> => {
   const response = await apiClient.post<AuthResponse>("/auth/login", data);
-  await setToken(response.data.token);
+  await setTokens(response.data.accessToken, response.data.refreshToken);
   return response.data;
 };
 
@@ -37,7 +38,7 @@ export const register = async (data: RegisterRequest): Promise<InscriptionRespon
 // ─────────────────────────────────────────
 
 export const logout = async (): Promise<void> => {
-  await removeToken();
+  await removeTokens();
   localStorage.removeItem("bidiws_user");
 };
 

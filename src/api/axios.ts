@@ -9,11 +9,8 @@ import type {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
-import { getToken, removeToken } from "./tokenStorage";
-
-// Ré-exportés pour ne pas casser les imports existants
-// (`from "./axios"`) — le stockage lui-même vit dans tokenStorage.ts.
-export { getToken, setToken, removeToken } from "./tokenStorage";
+import { getRefreshToken, getToken, removeTokens, setTokens } from "./tokenStorage";
+import type { AuthResponse } from "../types";
 
 // ─────────────────────────────────────────
 // CONSTANTES
@@ -33,6 +30,70 @@ const apiClient: AxiosInstance = axios.create({
     Accept: "application/json",
   },
 });
+
+// ─────────────────────────────────────────
+// RENOUVELLEMENT DE SESSION
+// Le refresh token est à usage unique : le présenter deux fois fait
+// révoquer toute la session par le backend. D'où un seul renouvellement
+// à la fois, partagé entre les requêtes simultanées (promesse) et entre
+// les onglets (Web Locks).
+// ─────────────────────────────────────────
+
+let renouvellementEnCours: Promise<string | null> | null = null;
+
+// null : session définitivement perdue. Exception : échec passager
+// (réseau, 5xx), la session reste à conserver.
+const executerRenouvellement = async (tokenPerime: string | null): Promise<string | null> => {
+  const tokenCourant = await getToken();
+  if (tokenCourant && tokenCourant !== tokenPerime) return tokenCourant;
+
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return null;
+
+  try {
+    // axios nu : passer par apiClient rejouerait les intercepteurs.
+    const { data } = await axios.post<AuthResponse>(
+      `${BASE_URL}/auth/refresh`,
+      { refreshToken },
+      { timeout: 10000 }
+    );
+    // Déconnexion ou autre connexion pendant l'appel : ne pas écraser.
+    if ((await getRefreshToken()) !== refreshToken) return getToken();
+    await setTokens(data.accessToken, data.refreshToken);
+    return data.accessToken;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
+  }
+};
+
+const renouvelerSession = (tokenPerime: string | null): Promise<string | null> => {
+  renouvellementEnCours ??= (async (): Promise<string | null> =>
+    navigator.locks
+      ? await navigator.locks.request("bidiws-refresh", () => executerRenouvellement(tokenPerime))
+      : executerRenouvellement(tokenPerime)
+  )().finally(() => {
+    renouvellementEnCours = null;
+  });
+  return renouvellementEnCours;
+};
+
+const estExpire = (jwt: string): boolean => {
+  try {
+    const payload = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload)) as { exp: number };
+    return exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+};
+
+// Pour les clients hors apiClient (WebSocket), qui ne bénéficient pas
+// du renouvellement sur 401.
+export const getTokenValide = async (): Promise<string | null> => {
+  const token = await getToken();
+  return token && estExpire(token) ? renouvelerSession(token) : token;
+};
 
 // ─────────────────────────────────────────
 // INTERCEPTEUR REQUÊTE
@@ -56,7 +117,7 @@ apiClient.interceptors.request.use(
 // ─────────────────────────────────────────
 // INTERCEPTEUR RÉPONSE
 // Gère les erreurs globales :
-// 401 → déconnexion + redirect login
+// 401 → renouvellement puis rejeu, sinon déconnexion
 // 403 → accès refusé
 // 500 → erreur serveur
 // ─────────────────────────────────────────
@@ -77,12 +138,24 @@ apiClient.interceptors.response.use(
       const url = error.config?.url ?? "";
       const isAuthEndpoint = url.includes("/auth/login") || url.includes("/auth/register");
       if (!isAuthEndpoint) {
-        // Token expiré ou invalide → on nettoie et redirige. Attendre
-        // removeToken() avant de rediriger : sur un stockage async
-        // (Capacitor Preferences à terme), rediriger avant la fin de
-        // l'écriture laisserait une fenêtre où le token périmé est
-        // encore lu par la prochaine requête sortante.
-        await removeToken();
+        const config = error.config as InternalAxiosRequestConfig & { dejaRejouee?: boolean };
+
+        if (!config.dejaRejouee) {
+          const tokenEnvoye =
+            String(config.headers.Authorization ?? "").replace(/^Bearer /, "") || null;
+          // Un échec passager remonte tel quel à l'appelant, sans déconnecter.
+          const nouveauToken = await renouvelerSession(tokenEnvoye);
+          if (nouveauToken) {
+            config.dejaRejouee = true;
+            return apiClient(config);
+          }
+        }
+
+        // Session perdue → on nettoie et redirige. Attendre
+        // removeTokens() avant de rediriger : sur un stockage async,
+        // rediriger avant la fin de l'écriture laisserait une fenêtre où
+        // le token périmé est encore lu par la prochaine requête.
+        await removeTokens();
         localStorage.removeItem("bidiws_user");
         window.location.href = "/login";
       }

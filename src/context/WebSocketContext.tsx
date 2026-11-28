@@ -12,7 +12,7 @@ import {
 } from "react";
 import { Client, type IMessage, type StompSubscription } from "@stomp/stompjs";
 import { useAuth } from "../hooks/useAuth";
-import { getToken } from "../api/tokenStorage";
+import { getTokenValide } from "../api/axios";
 import { WebSocketContext, type WebSocketContextType } from "./WebSocketContextValue";
 
 // ─────────────────────────────────────────
@@ -91,10 +91,8 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
   }, []);
 
   // ── Connexion / déconnexion du client STOMP ──
-  // getToken() est asynchrone (voir tokenStorage.ts) — le client STOMP
-  // ne peut donc plus être construit de façon synchrone dans l'effet ;
-  // `cancelled` évite d'activer un client après un démontage survenu
-  // pendant l'attente du token.
+  // Le token est lu dans beforeConnect (asynchrone) ; `cancelled` évite
+  // d'agir après un démontage survenu pendant cette attente.
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -102,16 +100,23 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
     let client: Client | null = null;
     const subscriptions = subscriptionsRef.current;
 
-    const connect = async (): Promise<void> => {
-      const token = await getToken();
-      if (cancelled) return;
-
+    const connect = (): void => {
       client = new Client({
         brokerURL: WS_URL,
-        connectHeaders: {
-          Authorization: `Bearer ${token}`,
-        },
         reconnectDelay: 5000,
+
+        // Rejoué avant chaque (re)connexion : un token figé à la création
+        // du client serait refusé une fois expiré.
+        beforeConnect: async () => {
+          try {
+            const token = await getTokenValide();
+            if (!cancelled && client) {
+              client.connectHeaders = { Authorization: `Bearer ${token}` };
+            }
+          } catch (e) {
+            console.error("BIDIWS WS — Renouvellement du token impossible", e);
+          }
+        },
 
         onConnect: () => {
           setConnected(true);
