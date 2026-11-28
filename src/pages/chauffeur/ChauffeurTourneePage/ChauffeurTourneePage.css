@@ -84,6 +84,11 @@
   flex-shrink: 0;
 }
 
+.toggle-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .toggle-switch__thumb {
   position: absolute;
   top: 4px;

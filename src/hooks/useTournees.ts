@@ -61,5 +61,10 @@ export function useMaTourneeAujourdhui(
     queryKey: ["tournees", { date, chauffeurId }],
     queryFn: () => getAllTournees({ date, chauffeurId }),
     enabled: chauffeurId !== undefined,
+    // Une clôture ou une annulation faite ailleurs doit être vue sans
+    // quitter la page : le partage de position en dépend.
+    refetchInterval: 60_000,
+    // Page masquée comprise : le suivi peut y continuer.
+    refetchIntervalInBackground: true,
   });
 }

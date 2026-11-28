@@ -327,6 +327,8 @@ export default function ChauffeurTourneePage() {
 
   const [gpsOn, setGpsOn] = useState<boolean>(true);
   const [gpsError, setGpsError] = useState<string>("");
+  // true seulement après un envoi réellement accepté par le backend.
+  const [positionPartagee, setPositionPartagee] = useState<boolean>(false);
   const [pendingArretIds, setPendingArretIds] = useState<Set<number>>(new Set());
   const [isTerminating, setIsTerminating] = useState<boolean>(false);
   const [terminerError, setTerminerError] = useState<string>("");
@@ -351,8 +353,12 @@ export default function ChauffeurTourneePage() {
   // aussi couper le suivi, sinon il continue en arrière-plan sans que
   // rien à l'écran ne l'indique.
   const tourneeId = tournee?.id;
+  // gpsOn n'est qu'une préférence : la position du chauffeur n'est lue et
+  // envoyée que pendant une tournée en cours, jamais avant ni après.
+  const tourneeEnCours = tournee?.statut === 'EN_COURS';
+  const suiviActif = gpsOn && tourneeEnCours;
   useEffect(() => {
-    if (!gpsOn || tourneeId === undefined) return;
+    if (!suiviActif || tourneeId === undefined) return;
 
     let watchId: CallbackID | null = null;
     let cancelled = false;
@@ -378,6 +384,7 @@ export default function ChauffeurTourneePage() {
 
             if (err || !position) {
               console.error("BIDIWS GPS — erreur watchPosition", err);
+              setPositionPartagee(false);
               setGpsError("Impossible d'obtenir votre position — vérifiez que la localisation est activée.");
               return;
             }
@@ -395,8 +402,15 @@ export default function ChauffeurTourneePage() {
               precisionM: accuracy != null ? accuracy : undefined,
               horodatage: new Date(position.timestamp).toISOString(),
               source: "APP",
+            }).then(() => {
+              if (cancelled) return;
+              setPositionPartagee(true);
+              setGpsError("");
             }).catch((e) => {
               console.error("BIDIWS GPS — erreur envoi signal", e);
+              if (cancelled) return;
+              setPositionPartagee(false);
+              setGpsError("Envoi de la position impossible — nouvelle tentative au prochain relevé.");
             });
           }
         );
@@ -416,14 +430,16 @@ export default function ChauffeurTourneePage() {
 
     return () => {
       cancelled = true;
+      setPositionPartagee(false);
       if (watchId) {
         void Geolocation.clearWatch({ id: watchId });
       }
     };
-  }, [gpsOn, tourneeId]);
+  }, [suiviActif, tourneeId]);
 
   const isChargement = isLoadingTournees || isLoadingArrets;
-  const isErreur = isErrorTournees || isErrorArrets;
+  // Une actualisation en échec garde les données déjà affichées.
+  const isErreur = (isErrorTournees && !tournees) || (isErrorArrets && !arrets);
 
   const done     = arretsListe.filter(a => a.statut === 'COLLECTE_CONFIRMEE').length;
   const total    = arretsListe.length;
@@ -433,6 +449,15 @@ export default function ChauffeurTourneePage() {
   const tourneeTerminee = tournee?.statut === 'TERMINEE';
   const tourneeCloturee = tourneeTerminee || tournee?.statut === 'ANNULEE';
   const tousArretsTermines = total > 0 && arretsListe.every(a => STATUTS_ARRET_TERMINAUX.includes(a.statut));
+
+  const interrupteurAllume = gpsOn && !tourneeCloturee;
+  const partageEnCours = suiviActif && positionPartagee;
+  const descriptionSuivi =
+    tourneeCloturee    ? "Arrêté — la tournée n'est plus en cours"
+    : !gpsOn           ? "Désactivé — validation manuelle uniquement"
+    : tourneePlanifiee ? "Démarrera avec la tournée"
+    : positionPartagee ? "Actif — position partagée"
+    :                    "En attente d'une position partagée…";
 
   // ── Démarrer la tournée : appel serveur réel, puis refetch — passage
   // PLANIFIEE → EN_COURS, condition pour pouvoir valider des arrêts. ──
@@ -583,28 +608,25 @@ export default function ChauffeurTourneePage() {
       )}
 
       {/* ── GPS Toggle ── */}
-      <div className={`chauffeur__gps ${gpsOn ? "chauffeur__gps--on" : "chauffeur__gps--off"}`}>
+      <div className={`chauffeur__gps ${partageEnCours ? "chauffeur__gps--on" : "chauffeur__gps--off"}`}>
         <div className="chauffeur__gps-left">
           <div
             className="chauffeur__gps-icon"
             style={{
-              background: gpsOn ? "color-mix(in srgb, var(--success) 20%, transparent)"  : "var(--overlay-5)",
-              border    : `1.5px solid ${gpsOn ? "color-mix(in srgb, var(--success) 40%, transparent)" : "var(--overlay-8)"}`,
-              boxShadow : gpsOn ? "0 0 20px color-mix(in srgb, var(--success) 20%, transparent)" : "none",
+              background: partageEnCours ? "color-mix(in srgb, var(--success) 20%, transparent)"  : "var(--overlay-5)",
+              border    : `1.5px solid ${partageEnCours ? "color-mix(in srgb, var(--success) 40%, transparent)" : "var(--overlay-8)"}`,
+              boxShadow : partageEnCours ? "0 0 20px color-mix(in srgb, var(--success) 20%, transparent)" : "none",
             }}
           >
-            <IconGps color={gpsOn ? "var(--success)" : "#6b84a3"} />
+            <IconGps color={partageEnCours ? "var(--success)" : "#6b84a3"} />
           </div>
           <div>
             <div className="chauffeur__gps-title">Suivi GPS automatique</div>
             <div
               className="chauffeur__gps-desc"
-              style={{ color: gpsOn ? "var(--success)" : "#6b84a3" }}
+              style={{ color: partageEnCours ? "var(--success)" : "#6b84a3" }}
             >
-              {gpsOn
-                ? "Actif — détection automatique des arrêts"
-                : "Désactivé — validation manuelle uniquement"
-              }
+              {descriptionSuivi}
             </div>
           </div>
         </div>
@@ -612,20 +634,21 @@ export default function ChauffeurTourneePage() {
         {/* Toggle switch */}
         <button
           className="toggle-switch"
-          style={{ background: gpsOn ? "var(--success)" : "var(--overlay-10)" }}
+          style={{ background: interrupteurAllume ? "var(--success)" : "var(--overlay-10)" }}
           onClick={() => setGpsOn(prev => !prev)}
           role="switch"
-          aria-checked={gpsOn}
+          aria-checked={interrupteurAllume}
+          disabled={tourneeCloturee}
           aria-label="Suivi GPS automatique"
         >
           <div
             className="toggle-switch__thumb"
-            style={{ left: gpsOn ? 28 : 4 }}
+            style={{ left: interrupteurAllume ? 28 : 4 }}
           />
         </button>
       </div>
 
-      {gpsError && (
+      {tourneeEnCours && gpsError && (
         <div style={{ color: "var(--danger)", fontSize: 12, margin: "-8px 0 16px" }}>
           {gpsError}
         </div>

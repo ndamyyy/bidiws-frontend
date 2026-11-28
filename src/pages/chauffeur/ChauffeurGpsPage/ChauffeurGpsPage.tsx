@@ -163,8 +163,8 @@ export default function ChauffeurGpsPage() {
       {/* ── Partage de position : renvoi vers la page qui le fait vraiment ── */}
       <div className="chauffeur-gps__partage">
         <p>
-          Le partage de position s'active depuis «&nbsp;Ma tournée&nbsp;» et fonctionne
-          tant que cette page reste ouverte.
+          Le partage de position s'active depuis «&nbsp;Ma tournée&nbsp;», uniquement
+          pendant une tournée en cours et tant que cette page reste ouverte.
         </p>
         <Button variant="secondary" size="sm" onClick={() => navigate("/chauffeur/tournee")}>
           Ouvrir Ma tournée
