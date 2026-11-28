@@ -3,11 +3,11 @@
 // Fichier : src/pages/chauffeur/ChauffeurGpsPage/ChauffeurGpsPage.tsx
 // Pas de librairie de carte dans le projet (Leaflet/Mapbox/Google Maps
 // absents) — vraie carte interactive hors scope, timeline verticale à
-// la place. Toggle GPS en state local pur, aucune géolocalisation
-// réelle (reporté à Capacitor, même décision que ChauffeurTourneePage).
+// la place. Aucune géolocalisation ici : le partage de position se pilote
+// uniquement depuis ChauffeurTourneePage.
 // ============================================================
 
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { useMaTourneeAujourdhui } from "../../../hooks/useTournees";
 import { useArretsByTournee } from "../../../hooks/useArrets";
@@ -15,6 +15,7 @@ import { useTypesCollecte } from "../../../hooks/useCalendrierCollecte";
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCollecteIcon";
 import { StaggerContainer, StaggerItem } from "../../../components/ui/StaggerContainer/StaggerContainer";
+import { Button } from "../../../components/ui/Button/Button";
 import type { Arret } from "../../../types";
 import "./ChauffeurGpsPage.css";
 
@@ -25,13 +26,6 @@ import "./ChauffeurGpsPage.css";
 const IconCheck = ({ color, size = 14 }: { color: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="20 6 9 17 4 12"/>
-  </svg>
-);
-
-const IconGps = ({ color }: { color: string }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="3"/>
-    <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
   </svg>
 );
 
@@ -122,7 +116,7 @@ const TimelineItem = ({
 
 export default function ChauffeurGpsPage() {
   const { utilisateur } = useAuth();
-  const [gpsOn, setGpsOn] = useState<boolean>(true);
+  const navigate = useNavigate();
 
   const chauffeurId = utilisateur?.id;
   const { data: tournees, isLoading: isLoadingTournees } = useMaTourneeAujourdhui(chauffeurId);
@@ -165,40 +159,15 @@ export default function ChauffeurGpsPage() {
         </p>
       </div>
 
-      {/* ── Toggle GPS ── */}
-      <div className="chauffeur-gps__toggle">
-        <div className="chauffeur-gps__toggle-left">
-          <div
-            className="chauffeur-gps__toggle-icon"
-            style={{
-              background: gpsOn ? "rgba(76,175,80,0.2)" : "var(--overlay-5)",
-              border    : `1.5px solid ${gpsOn ? "rgba(76,175,80,0.4)" : "var(--overlay-8)"}`,
-              boxShadow : gpsOn ? "0 0 20px rgba(76,175,80,0.2)" : "none",
-            }}
-          >
-            <IconGps color={gpsOn ? "#4caf50" : "#6b84a3"} />
-          </div>
-          <div>
-            <div className="chauffeur-gps__toggle-title">GPS actif</div>
-            <div
-              className="chauffeur-gps__toggle-desc"
-              style={{ color: gpsOn ? "#4caf50" : "#6b84a3" }}
-            >
-              {gpsOn ? "Position partagée en temps réel" : "Désactivé"}
-            </div>
-          </div>
-        </div>
-
-        <button
-          className="toggle-switch"
-          style={{ background: gpsOn ? "#4caf50" : "var(--overlay-10)" }}
-          onClick={() => setGpsOn(prev => !prev)}
-          role="switch"
-          aria-checked={gpsOn}
-          aria-label="Suivi GPS automatique"
-        >
-          <div className="toggle-switch__thumb" style={{ left: gpsOn ? 28 : 4 }} />
-        </button>
+      {/* ── Partage de position : renvoi vers la page qui le fait vraiment ── */}
+      <div className="chauffeur-gps__partage">
+        <p>
+          Le partage de position s'active depuis «&nbsp;Ma tournée&nbsp;» et fonctionne
+          tant que cette page reste ouverte.
+        </p>
+        <Button variant="secondary" size="sm" onClick={() => navigate("/chauffeur/tournee")}>
+          Ouvrir Ma tournée
+        </Button>
       </div>
 
       {/* ── Timeline ── */}

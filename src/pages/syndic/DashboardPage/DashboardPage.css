@@ -28,24 +28,6 @@
   font-size: 13px;
 }
 
-.dashboard__live {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--signal);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.dashboard__live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--success);
-  animation: livePulse 1.4s infinite;
-}
-
 @keyframes livePulse {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.4; }
@@ -345,4 +327,14 @@
   background: var(--success);
   flex-shrink: 0;
   animation: livePulse 1.4s infinite;
+}
+
+.dashboard__empty {
+  padding: 8px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.dashboard__empty--activity {
+  padding: 18px 22px;
 }

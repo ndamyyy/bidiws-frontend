@@ -4,16 +4,20 @@
 // ============================================================
 
 import { useState, useEffect, JSX }                from "react";
-import {
-  MOCK_TOURNEES,
-  MOCK_NOTIFICATIONS,
-  MOCK_DASHBOARD_STATS,
-  MOCK_TYPES_COLLECTE,
-  getTourneeProgress,
-} from "../../../mocks/data";
+import { useQueries }                              from "@tanstack/react-query";
+import { useAuth }                                 from "../../../hooks/useAuth";
+import { useNotifications }                        from "../../../hooks/useNotifications";
+import { useTournees }                             from "../../../hooks/useTournees";
+import { useTypesCollecte }                        from "../../../hooks/useCalendrierCollecte";
+import { getArretsByTournee }                      from "../../../api/arrets.api";
+import { LoadingSpinner }                          from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCollecteIcon";
-import type { Tournee, Notification }          from "../../../types";
+import type { Arret, Role }                        from "../../../types";
 import "./DashboardPage.css";
+
+// GET /tournees n'est ouvert qu'à ces rôles côté backend
+// (TourneeController.getAll) : SYNDIC et BAILLEUR recevraient un 403.
+const ROLES_AVEC_TOURNEES: Role[] = ["ADMIN", "MAIRIE"];
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -80,6 +84,7 @@ const Badge = ({ statut }: { statut: string }) => {
     PLANIFIEE:          { bg: "color-mix(in srgb, var(--accent-role) 12%, transparent)", color: "var(--text-secondary)", borderColor: "color-mix(in srgb, var(--accent-role) 27%, transparent)", label: "Planifiée"  },
     TERMINEE:           { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", borderColor: "#4caf5044", label: "Terminée"   },
     EN_ATTENTE:         { bg: "color-mix(in srgb, var(--accent-role) 12%, transparent)", color: "var(--text-secondary)", borderColor: "color-mix(in srgb, var(--accent-role) 27%, transparent)", label: "En attente" },
+    ANNULEE:            { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", borderColor: "#ef444444", label: "Annulée"    },
   };
   const s = map[statut] ?? map.EN_ATTENTE;
   return (
@@ -105,7 +110,7 @@ const Badge = ({ statut }: { statut: string }) => {
 
 const TruckRoute = ({ progress, arrets }: { progress: number; arrets: number }) => {
   const stops = Array.from({ length: arrets }, (_, i) =>
-    Math.round((i / (arrets - 1)) * 100)
+    arrets === 1 ? 100 : Math.round((i / (arrets - 1)) * 100)
   );
 
   return (
@@ -143,19 +148,21 @@ const TruckRoute = ({ progress, arrets }: { progress: number; arrets: number }) 
 // ─────────────────────────────────────────
 
 const StatCard = ({
-  label, value, color, bg, icon, delay,
+  label, value, color, bg, icon, delay, periode,
 }: {
   label : string;
-  value : number;
+  /** undefined : donnée indisponible (chargement ou erreur), jamais 0. */
+  value : number | undefined;
   color : string;
   bg    : string;
   icon  : JSX.Element;
   delay : number;
+  periode?: string;
 }) => {
   const [displayed, setDisplayed] = useState(0);
 
   useEffect(() => {
-    if (value === 0) return;
+    if (!value) return;
     let current = 0;
     const step = Math.max(Math.floor(800 / value), 16);
     const timer = setInterval(() => {
@@ -172,9 +179,11 @@ const StatCard = ({
         <div className="stat-card__icon" style={{ background: bg, border: `1px solid ${color}33` }}>
           {icon}
         </div>
-        <span className="stat-card__period">Aujourd'hui</span>
+        {periode && <span className="stat-card__period">{periode}</span>}
       </div>
-      <div className="stat-card__value" style={{ color }}>{displayed}</div>
+      <div className="stat-card__value" style={{ color }}>
+        {value === undefined ? "—" : value === 0 ? 0 : displayed}
+      </div>
       <div className="stat-card__label">{label}</div>
     </div>
   );
@@ -185,11 +194,39 @@ const StatCard = ({
 // ─────────────────────────────────────────
 
 export default function DashboardPage() {
-  const tournees     : Tournee[]      = MOCK_TOURNEES;
-  const notifications: Notification[] = MOCK_NOTIFICATIONS;
-  const stats                         = MOCK_DASHBOARD_STATS;
+  const { utilisateur } = useAuth();
+  const { notifications, nonLuesCount } = useNotifications();
+  const peutVoirTournees = !!utilisateur && ROLES_AVEC_TOURNEES.includes(utilisateur.role);
 
-  const today = new Date().toLocaleDateString("fr-FR", {
+  const now  = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } =
+    useTournees({ date }, { enabled: peutVoirTournees });
+  const { data: typesCollecte } = useTypesCollecte();
+  const tourneesListe = tournees ?? [];
+
+  const arretsQueries = useQueries({
+    queries: tourneesListe.map(t => ({
+      queryKey: ["arrets", "tournee", t.id],
+      queryFn: () => getArretsByTournee(t.id),
+    })),
+  });
+
+  if (isLoadingTournees) {
+    return <LoadingSpinner />;
+  }
+
+  // Les totaux ne sont affichés que si toutes leurs sources ont répondu.
+  const arretsComplets = !!tournees && arretsQueries.every(q => q.isSuccess);
+  const tousLesArrets: Arret[] = arretsQueries.flatMap(q => q.data ?? []);
+  const compterArrets = (statut: Arret["statut"]): number | undefined =>
+    arretsComplets ? tousLesArrets.filter(a => a.statut === statut).length : undefined;
+
+  // Déjà triées de la plus récente à la plus ancienne par le backend.
+  const notificationsRecentes = notifications.slice(0, 5);
+
+  const today = now.toLocaleDateString("fr-FR", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
 
@@ -202,33 +239,33 @@ export default function DashboardPage() {
           <h1 className="dashboard__title">Tableau de bord</h1>
           <div className="dashboard__subtitle">
             <span style={{ textTransform: "capitalize" }}>{today}</span>
-            <div className="dashboard__live">
-              <span className="dashboard__live-dot" />
-              LIVE
-            </div>
           </div>
         </div>
       </div>
 
       {/* ── Stats ── */}
       <div className="dashboard__stats">
+        {peutVoirTournees && (
+          <>
+            <StatCard
+              label="Collectes confirmées" value={compterArrets("COLLECTE_CONFIRMEE")}
+              color="#39FF8C" bg="rgba(57,255,140,0.12)" periode="Aujourd'hui"
+              icon={<IconCheck color="#39FF8C" />} delay={0.05}
+            />
+            <StatCard
+              label="Tournées en cours" value={tournees?.filter(t => t.statut === "EN_COURS").length}
+              color="#5B6CFF" bg="rgba(91,108,255,0.12)" periode="Aujourd'hui"
+              icon={<IconTruck color="#5B6CFF" />} delay={0.10}
+            />
+            <StatCard
+              label="Arrêts en attente" value={compterArrets("EN_ATTENTE")}
+              color="#39FF8C" bg="rgba(57,255,140,0.12)" periode="Aujourd'hui"
+              icon={<IconClock color="#39FF8C" />} delay={0.15}
+            />
+          </>
+        )}
         <StatCard
-          label="Collectes confirmées" value={stats.collectesConfirmees}
-          color="#39FF8C" bg="rgba(57,255,140,0.12)"
-          icon={<IconCheck color="#39FF8C" />} delay={0.05}
-        />
-        <StatCard
-          label="Tournées en cours" value={stats.tourneesEnCours}
-          color="#5B6CFF" bg="rgba(91,108,255,0.12)"
-          icon={<IconTruck color="#5B6CFF" />} delay={0.10}
-        />
-        <StatCard
-          label="En attente" value={stats.enAttente}
-          color="#39FF8C" bg="rgba(57,255,140,0.12)"
-          icon={<IconClock color="#39FF8C" />} delay={0.15}
-        />
-        <StatCard
-          label="Alertes non lues" value={stats.notificationsNonLues}
+          label="Alertes non lues" value={nonLuesCount}
           color="#5B6CFF" bg="rgba(91,108,255,0.12)"
           icon={<IconBell color="#5B6CFF" />} delay={0.20}
         />
@@ -238,16 +275,24 @@ export default function DashboardPage() {
       <div className="dashboard__tournees">
         <div className="dashboard__section-header">
           <h2 className="dashboard__section-title">Progression des tournées</h2>
-          <div className="dashboard__live">
-            <span className="dashboard__live-dot" />
-            LIVE
-          </div>
         </div>
 
-        {tournees.map((t) => {
-          const progress = getTourneeProgress(t);
-          const done     = t.arrets.filter(a => a.statut === 'COLLECTE_CONFIRMEE').length;
-          const typeCode = MOCK_TYPES_COLLECTE.find(tc => tc.id === t.typeCollecteId)?.code;
+        {!peutVoirTournees ? (
+          <div className="dashboard__empty">
+            Le suivi des tournées n'est pas encore disponible pour votre rôle.
+          </div>
+        ) : isErrorTournees ? (
+          <div className="dashboard__empty">Impossible de charger les tournées du jour.</div>
+        ) : tourneesListe.length === 0 ? (
+          <div className="dashboard__empty">Aucune tournée programmée aujourd'hui.</div>
+        ) : null}
+
+        {tourneesListe.map((t, i) => {
+          const requete  = arretsQueries[i];
+          const arrets   = requete?.data;
+          const done     = arrets?.filter(a => a.statut === "COLLECTE_CONFIRMEE").length ?? 0;
+          const progress = arrets?.length ? Math.round((done / arrets.length) * 100) : 0;
+          const typeCode = typesCollecte?.find(tc => tc.id === t.typeCollecteId)?.code;
           return (
             <div key={t.id} className="tournee-item">
               <div className="tournee-item__header">
@@ -263,12 +308,12 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="tournee-item__count" style={{ color: "#4caf50" }}>
-                    {done}/{t.arrets.length}
+                    {arrets ? `${done}/${arrets.length}` : requete?.isError ? "—" : "…"}
                   </span>
                   <Badge statut={t.statut} />
                 </div>
               </div>
-              <TruckRoute progress={progress} arrets={t.arrets.length} />
+              {arrets && arrets.length > 0 && <TruckRoute progress={progress} arrets={arrets.length} />}
             </div>
           );
         })}
@@ -279,7 +324,10 @@ export default function DashboardPage() {
         <div className="dashboard__activity-header">
           <h2 className="dashboard__section-title">Activité récente</h2>
         </div>
-        {notifications.slice(0, 5).map((n) => (
+        {notificationsRecentes.length === 0 && (
+          <div className="dashboard__empty dashboard__empty--activity">Aucune notification.</div>
+        )}
+        {notificationsRecentes.map((n) => (
           <div key={n.id} className="activity-item">
             <div
               className="activity-item__icon"
@@ -299,7 +347,13 @@ export default function DashboardPage() {
               <div className={`activity-item__msg ${n.lu ? "activity-item__msg--read" : ""}`}>
                 {n.message}
               </div>
-              <div className="activity-item__time">{n.heureEnvoi}</div>
+              {n.heureEnvoi && (
+                <div className="activity-item__time">
+                  {new Date(n.heureEnvoi).toLocaleString("fr-FR", {
+                    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+                  })}
+                </div>
+              )}
             </div>
             {!n.lu && <div className="activity-item__dot" />}
           </div>

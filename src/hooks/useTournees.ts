@@ -16,10 +16,14 @@ export interface TourneesParams {
   chauffeurId ?: number;
 }
 
-export function useTournees(params?: TourneesParams): UseQueryResult<Tournee[]> {
+export function useTournees(
+  params?: TourneesParams,
+  { enabled = true }: { enabled?: boolean } = {}
+): UseQueryResult<Tournee[]> {
   return useQuery({
     queryKey: ["tournees", params ?? null],
     queryFn: () => getAllTournees(params),
+    enabled,
   });
 }
 

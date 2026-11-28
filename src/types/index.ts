@@ -377,7 +377,6 @@ export interface Notification {
   envoye          : boolean;
   heureEnvoi     ?: string;
   heureLecture   ?: string;
-  createdAt       : string;
 }
 
 // Forme plate NON confirmée en conditions réelles — GET /signalements

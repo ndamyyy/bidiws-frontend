@@ -74,7 +74,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   "/gardien/alertes":      { title: "Mes alertes",       subtitle: "Notifications de collecte" },
   "/gardien/historique":   { title: "Historique",        subtitle: "Passages précédents" },
   "/chauffeur/tournee":    { title: "Ma tournée",        subtitle: "Arrêts à valider" },
-  "/chauffeur/gps":        { title: "GPS",               subtitle: "Position en temps réel" },
+  "/chauffeur/gps":        { title: "GPS",               subtitle: "Trajet de la tournée" },
   "/habitant/home":        { title: "Accueil",           subtitle: "Prochaine collecte" },
   "/admin/dashboard":      { title: "Administration",    subtitle: "Gestion globale" },
   "/admin/users":          { title: "Utilisateurs",      subtitle: "Gestion des comptes" },

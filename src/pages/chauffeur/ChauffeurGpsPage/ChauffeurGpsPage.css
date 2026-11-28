@@ -25,66 +25,6 @@
   color: var(--text-secondary);
 }
 
-/* ─── Toggle GPS (même pattern visuel que ChauffeurTourneePage) ─── */
-.chauffeur-gps__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: var(--overlay-4);
-  border: 1px solid var(--overlay-7);
-  margin-bottom: 24px;
-}
-
-.chauffeur-gps__toggle-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.chauffeur-gps__toggle-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.chauffeur-gps__toggle-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.chauffeur-gps__toggle-desc {
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.toggle-switch {
-  width: 48px;
-  height: 26px;
-  border-radius: 20px;
-  border: none;
-  cursor: pointer;
-  position: relative;
-  transition: background 0.25s;
-  flex-shrink: 0;
-}
-
-.toggle-switch__thumb {
-  position: absolute;
-  top: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff;
-  transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /* ─── Timeline ─── */
 .chauffeur-gps__section-title {
   font-family: "Syne", sans-serif;
@@ -197,4 +137,25 @@
 
 .chauffeur-gps__item-badge {
   margin-top: 8px;
+}
+
+/* ─── Partage de position ─── */
+.chauffeur-gps__partage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  background: var(--overlay-4);
+  border: 1px solid var(--overlay-7);
+  border-radius: 16px;
+}
+
+.chauffeur-gps__partage p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
 }

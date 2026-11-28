@@ -251,10 +251,6 @@ export default function AdminDashboardPage() {
           <h1 className="admin-dashboard__title">Administration</h1>
           <div className="admin-dashboard__subtitle">
             <span style={{ textTransform: "capitalize" }}>{today}</span>
-            <div className="admin-dashboard__live">
-              <span className="admin-dashboard__live-dot" />
-              LIVE
-            </div>
           </div>
         </div>
       </div>
@@ -287,10 +283,6 @@ export default function AdminDashboardPage() {
       <div className="admin-dashboard__tournees">
         <div className="admin-dashboard__section-header">
           <h2 className="admin-dashboard__section-title">Tournées du jour</h2>
-          <div className="admin-dashboard__live">
-            <span className="admin-dashboard__live-dot" />
-            LIVE
-          </div>
         </div>
 
         {tourneesListe.length === 0 && (

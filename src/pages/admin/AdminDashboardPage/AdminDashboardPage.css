@@ -42,24 +42,6 @@
   font-size: 13px;
 }
 
-.admin-dashboard__live {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--signal);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.admin-dashboard__live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--signal);
-  animation: adminLivePulse 1.4s infinite;
-}
-
 @keyframes adminLivePulse {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.4; }

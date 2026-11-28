@@ -15,6 +15,8 @@ import { createCamion, updateCamion, desactiverCamion, type CamionRequest } from
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { Input } from "../../../components/ui/Input/Input";
 import { Select } from "../../../components/ui/Select/Select";
+import { useToast } from "../../../hooks/useToast";
+import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Camion } from "../../../types";
 import "./AdminCamionsPage.css";
 
@@ -254,6 +256,7 @@ const CamionRow = ({
 
 export default function AdminCamionsPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { data: camions, isLoading } = useCamions();
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
@@ -286,6 +289,7 @@ export default function AdminCamionsPage() {
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
       console.error("BIDIWS — Erreur désactivation camion", backendMessage ?? err);
+      toast.error(extractErrorMessage(err, "La désactivation du camion a échoué, réessayez."));
     } finally {
       setPendingIds(prev => {
         const next = new Set(prev);
