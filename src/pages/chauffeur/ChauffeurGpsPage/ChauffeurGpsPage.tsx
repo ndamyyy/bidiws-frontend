@@ -18,6 +18,7 @@ import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCo
 import { StaggerContainer, StaggerItem } from "../../../components/ui/StaggerContainer/StaggerContainer";
 import { Button } from "../../../components/ui/Button/Button";
 import type { Arret } from "../../../types";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ChauffeurGpsPage.css";
 
 // ─────────────────────────────────────────
@@ -29,32 +30,6 @@ const IconCheck = ({ color, size = 14 }: { color: string; size?: number }) => (
     <polyline points="20 6 9 17 4 12"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    COLLECTE_CONFIRMEE: { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Confirmé"     },
-    EN_APPROCHE:        { bg: "rgba(245,158,11,0.15)", color: "#f59e0b", label: "En approche"  },
-    COLLECTE_PROBABLE:  { bg: "rgba(33,150,243,0.15)", color: "#2196f3", label: "Probable"      },
-    EN_ATTENTE:         { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "En attente"   },
-    INCIDENT:            { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", label: "Incident"     },
-  };
-  const s = map[statut] ?? map.EN_ATTENTE;
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600,
-      display: "inline-flex", alignItems: "center", gap: 5,
-    }}>
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // LIGNE TIMELINE
@@ -104,7 +79,7 @@ const TimelineItem = ({
           </div>
         ) : null}
         <div className="chauffeur-gps__item-badge">
-          <Badge statut={arret.statut} />
+          <StatutBadge statut={arret.statut} />
         </div>
       </div>
     </div>

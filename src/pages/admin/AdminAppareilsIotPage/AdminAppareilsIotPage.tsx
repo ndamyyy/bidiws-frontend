@@ -34,6 +34,7 @@ import type {
   TypeAppareilIot,
 } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminAppareilsIotPage.css";
 
 // ─────────────────────────────────────────
@@ -276,13 +277,7 @@ const AppareilRow = ({
       </div>
 
       <div className="admin-appareil-iot-row__right">
-        <span
-          className={`admin-appareil-iot-row__statut ${
-            appareil.actif ? "admin-appareil-iot-row__statut--actif" : "admin-appareil-iot-row__statut--inactif"
-          }`}
-        >
-          {appareil.actif ? "Actif" : "Inactif"}
-        </span>
+        <ActifBadge actif={appareil.actif} />
 
         <button
           className="admin-appareil-iot-row__action admin-appareil-iot-row__action--regenerer"

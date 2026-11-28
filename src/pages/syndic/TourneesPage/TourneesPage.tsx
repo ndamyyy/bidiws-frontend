@@ -16,6 +16,7 @@ import { useToast }                          from "../../../hooks/useToast";
 import { extractErrorMessage }               from "../../../utils/extractErrorMessage";
 import { validerArretOffline, OfflineQueuedError } from "../../../utils/offlineQueue";
 import type { Arret }                        from "../../../types";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./TourneesPage.css";
 
 // ─────────────────────────────────────────
@@ -48,40 +49,6 @@ const IconBolt = ({ color }: { color: string }) => (
     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    COLLECTE_CONFIRMEE: { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Confirmé"   },
-    EN_APPROCHE:        { bg: "rgba(33,150,243,0.15)", color: "#2196f3", label: "En approche"},
-    EN_COURS:           { bg: "rgba(245,158,11,0.15)", color: "#f59e0b", label: "En cours"   },
-    PLANIFIEE:          { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "Planifiée"  },
-    TERMINEE:           { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Terminée"   },
-    EN_ATTENTE:         { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "En attente" },
-    INCIDENT:           { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", label: "Incident"   },
-  };
-  const s = map[statut] ?? map.EN_ATTENTE;
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600,
-      display: "inline-flex", alignItems: "center", gap: 5,
-    }}>
-      <span style={{
-        width: 5, height: 5, borderRadius: "50%",
-        background: s.color, display: "inline-block",
-        ...(statut === "EN_COURS" || statut === "EN_APPROCHE"
-          ? { animation: "livePulse 1.4s infinite" } : {}),
-      }} />
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // SCORE CONFIANCE
@@ -159,7 +126,7 @@ const ArretItem = ({
 
       {/* Droite */}
       <div className="arret-item__right">
-        <Badge statut={arret.statut} />
+        <StatutBadge statut={arret.statut} />
         {arret.scoreConfiance > 0 && <ScoreBadge score={arret.scoreConfiance} />}
         {arret.statut === 'EN_ATTENTE' && (
           <Button
@@ -295,7 +262,7 @@ export default function TourneesPage() {
                 <span style={{ fontSize: 13, color: "var(--signal)", fontWeight: 700 }}>
                   {done}/{total} arrêts
                 </span>
-                <Badge statut={t.statut} />
+                <StatutBadge statut={t.statut} />
               </div>
             </div>
 

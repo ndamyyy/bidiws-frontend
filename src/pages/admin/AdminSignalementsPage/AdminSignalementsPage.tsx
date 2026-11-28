@@ -18,6 +18,7 @@ import { Select } from "../../../components/ui/Select/Select";
 import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Signalement, StatutSignalement } from "../../../types";
+import { AFFICHAGE_STATUT } from "../../../utils/statuts";
 import "./AdminSignalementsPage.css";
 
 // ─────────────────────────────────────────
@@ -49,13 +50,6 @@ const TYPE_SIGNALEMENT_LABEL: Record<string, string> = {
 // RESOLU), CLOS existe aussi et est inclus ici par cohérence avec le
 // type réel plutôt qu'avec l'énoncé.
 const STATUTS: StatutSignalement[] = ["OUVERT", "EN_TRAITEMENT", "RESOLU", "CLOS"];
-
-const STATUT_LABEL: Record<StatutSignalement, string> = {
-  OUVERT:        "Ouvert",
-  EN_TRAITEMENT: "En traitement",
-  RESOLU:        "Résolu",
-  CLOS:          "Clos",
-};
 
 const STATUT_STYLE: Record<StatutSignalement, { bg: string; color: string }> = {
   OUVERT:        { bg: "rgba(245,158,11,0.15)", color: "#f59e0b" },
@@ -123,7 +117,7 @@ const SignalementCard = ({
         <span className="admin-signalement-card__date">{date}</span>
         <Select
           className="admin-signalement-card__statut-select"
-          options={STATUTS.map(s => ({ value: s, label: STATUT_LABEL[s] }))}
+          options={STATUTS.map(s => ({ value: s, label: AFFICHAGE_STATUT[s].libelle }))}
           value={signalement.statut}
           onChange={(e) => onChangeStatut(signalement.id, e.target.value as StatutSignalement)}
           disabled={isPending}
@@ -194,13 +188,13 @@ export default function AdminSignalementsPage() {
       <div className="admin-signalements__header">
         <h1 className="admin-signalements__title">Signalements</h1>
         <p className="admin-signalements__subtitle">
-          {signalementsListe.length} signalement{signalementsListe.length > 1 ? "s" : ""} « {STATUT_LABEL[filtreStatut]} »
+          {signalementsListe.length} signalement{signalementsListe.length > 1 ? "s" : ""} « {AFFICHAGE_STATUT[filtreStatut].libelle} »
         </p>
       </div>
 
       <FilterGroup
         className="admin-signalements__filters"
-        options={STATUTS.map(s => ({ value: s, label: STATUT_LABEL[s] }))}
+        options={STATUTS.map(s => ({ value: s, label: AFFICHAGE_STATUT[s].libelle }))}
         value={filtreStatut}
         onChange={setFiltreStatut}
       />
@@ -211,7 +205,7 @@ export default function AdminSignalementsPage() {
         </div>
       ) : signalementsListe.length === 0 ? (
         <div className="admin-signalements__empty">
-          {`Aucun signalement avec le statut « ${STATUT_LABEL[filtreStatut]} ».`}
+          {`Aucun signalement avec le statut « ${AFFICHAGE_STATUT[filtreStatut].libelle} ».`}
         </div>
       ) : (
         <div className="admin-signalements__list">

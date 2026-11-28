@@ -11,6 +11,7 @@ import { useArretsByResidence } from "../../../hooks/useArrets";
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { StaggerContainer, StaggerItem } from "../../../components/ui/StaggerContainer/StaggerContainer";
 import type { Arret } from "../../../types";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./GardienHistoPage.css";
 
 // ─────────────────────────────────────────
@@ -29,31 +30,6 @@ const IconClock = ({ color }: { color: string }) => (
     <polyline points="12 6 12 12 16 14"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    COLLECTE_CONFIRMEE: { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Confirmé"    },
-    COLLECTE_PROBABLE:  { bg: "rgba(33,150,243,0.15)", color: "#2196f3", label: "Probable"     },
-    EN_APPROCHE:        { bg: "rgba(245,158,11,0.15)", color: "#f59e0b", label: "En approche" },
-    EN_ATTENTE:         { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "En attente"  },
-    INCIDENT:            { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", label: "Incident"    },
-  };
-  const s = map[statut] ?? map.EN_ATTENTE;
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
-    }}>
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // LIBELLÉS MODE DE DÉTECTION
@@ -104,7 +80,7 @@ const HistoItem = ({ arret }: { arret: Arret }) => {
         )}
       </div>
 
-      <Badge statut={arret.statut} />
+      <StatutBadge statut={arret.statut} />
     </div>
   );
 };

@@ -19,6 +19,7 @@ import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Camion } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminCamionsPage.css";
 
 // ─────────────────────────────────────────
@@ -217,13 +218,7 @@ const CamionRow = ({
         </div>
 
         <div className="admin-camion-row__right">
-          <span
-            className={`admin-camion-row__statut ${
-              camion.actif ? "admin-camion-row__statut--actif" : "admin-camion-row__statut--inactif"
-            }`}
-          >
-            {camion.actif ? "Actif" : "Inactif"}
-          </span>
+          <ActifBadge actif={camion.actif} />
           <button className="admin-camion-row__action" onClick={onToggleEdit}>
             {isEditing ? "Fermer" : "Modifier"}
           </button>

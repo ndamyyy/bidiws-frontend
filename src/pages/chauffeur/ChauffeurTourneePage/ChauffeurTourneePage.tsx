@@ -23,6 +23,7 @@ import { extractErrorMessage }         from "../../../utils/extractErrorMessage"
 import { validerArretOffline, signalerIncidentOffline, OfflineQueuedError } from "../../../utils/offlineQueue";
 import type { Arret, ApiError }        from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ChauffeurTourneePage.css";
 
 // ─────────────────────────────────────────
@@ -244,14 +245,7 @@ const ArretItem = ({
 
         {/* Action */}
         {isTerminal ? (
-          <span style={{
-            background: isIncident ? "color-mix(in srgb, var(--danger) 12%, transparent)" : "color-mix(in srgb, var(--success) 12%, transparent)",
-            border: `1px solid ${isIncident ? "color-mix(in srgb, var(--danger) 25%, transparent)" : "color-mix(in srgb, var(--success) 25%, transparent)"}`,
-            color: isIncident ? "var(--danger)" : "var(--success)", borderRadius: 20,
-            padding: "3px 10px", fontSize: 11, fontWeight: 600,
-          }}>
-            {isIncident ? "Incident" : "Collecté"}
-          </span>
+          <StatutBadge statut={arret.statut} />
         ) : readOnly ? null : (
           <div className="c-arret-item__actions">
             <Button

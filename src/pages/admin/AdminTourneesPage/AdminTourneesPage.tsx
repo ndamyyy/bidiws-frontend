@@ -31,6 +31,7 @@ import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, ResidenceADesservir, Tournee } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminTourneesPage.css";
 
 // ─────────────────────────────────────────
@@ -49,32 +50,6 @@ const IconChevron = ({ color }: { color: string }) => (
     <polyline points="6 9 12 15 18 9"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    PLANIFIEE: { bg: "rgba(107,132,163,0.12)", color: "#6b84a3", label: "Planifiée" },
-    EN_COURS:  { bg: "rgba(245,158,11,0.15)",  color: "#f59e0b", label: "En cours"  },
-    TERMINEE:  { bg: "rgba(76,175,80,0.15)",   color: "#4caf50", label: "Terminée"  },
-    ANNULEE:   { bg: "rgba(239,68,68,0.15)",   color: "#ef4444", label: "Annulée"   },
-  };
-  const s = map[statut] ?? map.PLANIFIEE;
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600,
-      display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap",
-    }}>
-      <span style={{ width: 5, height: 5, borderRadius: "50%", background: s.color, display: "inline-block" }} />
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // FORMULAIRE AJOUT D'ARRÊT (par tournée)
@@ -361,7 +336,7 @@ const TourneeCard = ({
           </div>
         </div>
         <div className="admin-tournee-card__right">
-          <Badge statut={tournee.statut} />
+          <StatutBadge statut={tournee.statut} />
           {tournee.statut === "PLANIFIEE" && (
             <button
               className="admin-tournee-card__annuler"
@@ -384,7 +359,7 @@ const TourneeCard = ({
             <span className="admin-arret-row__ordre">{a.ordre}</span>
             <span className="admin-arret-row__nom">{a.residenceNom}</span>
             <span className="admin-arret-row__conteneurs">{a.nbConteneurs} bac{a.nbConteneurs > 1 ? "s" : ""}</span>
-            <Badge statut={a.statut} />
+            <StatutBadge statut={a.statut} />
           </div>
         ))}
       </div>

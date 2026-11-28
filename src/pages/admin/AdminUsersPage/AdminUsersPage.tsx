@@ -27,6 +27,7 @@ import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Role, Utilisateur } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminUsersPage.css";
 
 // ─────────────────────────────────────────
@@ -44,27 +45,6 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 const ALL_ROLES: Role[] = ["ADMIN", "SYNDIC", "BAILLEUR", "MAIRIE", "GARDIEN", "CHAUFFEUR", "HABITANT"];
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const StatutBadge = ({ actif }: { actif: boolean }) => (
-  <span style={{
-    background: actif ? "rgba(76,175,80,0.15)" : "rgba(107,132,163,0.12)",
-    color: actif ? "#4caf50" : "#6b84a3",
-    border: `1px solid ${actif ? "#4caf5044" : "#6b84a344"}`,
-    borderRadius: 20, padding: "3px 10px",
-    fontSize: 11, fontWeight: 600,
-    display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap",
-  }}>
-    <span style={{
-      width: 5, height: 5, borderRadius: "50%",
-      background: actif ? "#4caf50" : "#6b84a3", display: "inline-block",
-    }} />
-    {actif ? "Actif" : "Inactif"}
-  </span>
-);
 
 // ─────────────────────────────────────────
 // PANNEAU D'ÉDITION — RÔLE / VILLE / MOT DE PASSE
@@ -324,7 +304,7 @@ const UserRow = ({
         </div>
 
         <div className="admin-user-row__right">
-          <StatutBadge actif={utilisateur.actif} />
+          <ActifBadge actif={utilisateur.actif} />
           <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
             {ROLE_LABEL[utilisateur.role] ?? utilisateur.role}
           </span>

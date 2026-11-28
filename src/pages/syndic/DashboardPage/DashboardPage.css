@@ -173,16 +173,6 @@
   font-weight: 700;
 }
 
-/* Le badge statut local (map statut→couleur, voir composant Badge de
-   cette page) n'a pas de classe CSS propre à la base — juste un style
-   inline — donc pas de white-space:nowrap par défaut. Sans ça, le texte
-   ("En cours"…) se scinde sur deux lignes dès que la ligne flex parente
-   (.tournee-item__header) est à l'étroit, en dessous de ~360px. */
-.dashboard__badge {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 /* ─── Barre de progression camion ─── */
 .truck-route {
   position: relative;
@@ -337,4 +327,14 @@
 
 .dashboard__empty--activity {
   padding: 18px 22px;
+}
+
+/* Accent de rôle sur les seuls statuts neutres : fond et bordure teintés,
+   texte sur --text-secondary (certaines couleurs de rôle sont illisibles
+   en texte sur fond sombre). */
+.dashboard__tournees .ui-badge[data-statut="PLANIFIEE"],
+.dashboard__tournees .ui-badge[data-statut="EN_ATTENTE"] {
+  background: color-mix(in srgb, var(--accent-role) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent-role) 27%, transparent);
+  color: var(--text-secondary);
 }

@@ -14,6 +14,7 @@ import { getArretsByTournee } from "../../../api/arrets.api";
 import { getSignalementsByStatut } from "../../../api/signalements.api";
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import type { StatutSignalement } from "../../../types";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminDashboardPage.css";
 
 // Pas de route "tous statuts confondus" côté backend (statut est un
@@ -61,41 +62,6 @@ const IconAlert = ({ color }: { color: string }) => (
     <line x1="12" y1="17" x2="12.01" y2="17"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT (tournées + signalements — clés distinctes, un seul map)
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    COLLECTE_CONFIRMEE: { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Confirmé"     },
-    EN_COURS:           { bg: "rgba(245,158,11,0.15)", color: "#f59e0b", label: "En cours"     },
-    PLANIFIEE:          { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "Planifiée"    },
-    TERMINEE:           { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Terminée"     },
-    ANNULEE:            { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", label: "Annulée"      },
-    EN_ATTENTE:         { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "En attente"   },
-    OUVERT:             { bg: "rgba(245,158,11,0.15)", color: "#f59e0b", label: "Ouvert"       },
-    EN_TRAITEMENT:      { bg: "rgba(33,150,243,0.15)", color: "#2196f3", label: "En traitement"},
-    RESOLU:             { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Résolu"       },
-    CLOS:               { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "Clos"         },
-  };
-  const s = map[statut] ?? map.EN_ATTENTE;
-  return (
-    <span className="admin-dashboard__badge" style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600,
-      display: "inline-flex", alignItems: "center", gap: 5,
-    }}>
-      <span style={{ width: 5, height: 5, borderRadius: "50%", background: s.color,
-        display: "inline-block",
-        ...(statut === "EN_COURS" ? { animation: "adminLivePulse 1.4s infinite" } : {})
-      }} />
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // LIBELLÉS TYPE DE SIGNALEMENT
@@ -313,7 +279,7 @@ export default function AdminDashboardPage() {
                   <span className="admin-tournee-item__count">
                     {isLoadingArret ? "…" : `${done}/${total}`}
                   </span>
-                  <Badge statut={t.statut} />
+                  <StatutBadge statut={t.statut} />
                 </div>
               </div>
               <TruckRoute progress={progress} arrets={total} />
@@ -377,7 +343,7 @@ export default function AdminDashboardPage() {
                 {s.auteurPrenom} {s.auteurNom}
               </div>
             </div>
-            <Badge statut={s.statut} />
+            <StatutBadge statut={s.statut} />
           </div>
         ))}
       </div>

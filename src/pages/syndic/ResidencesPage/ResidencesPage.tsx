@@ -24,6 +24,7 @@ import { useToast }                         from "../../../hooks/useToast";
 import { extractErrorMessage }              from "../../../utils/extractErrorMessage";
 import type { Residence, Arret, ApiError }  from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ResidencesPage.css";
 
 // ─────────────────────────────────────────
@@ -68,30 +69,6 @@ const IconChevron = ({ color }: { color: string }) => (
     <polyline points="6 9 12 15 18 9"/>
   </svg>
 );
-
-// ─────────────────────────────────────────
-// BADGE STATUT
-// ─────────────────────────────────────────
-
-const Badge = ({ statut }: { statut: string }) => {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    COLLECTE_CONFIRMEE: { bg: "rgba(76,175,80,0.15)",  color: "#4caf50", label: "Collecté"   },
-    EN_APPROCHE:        { bg: "rgba(33,150,243,0.15)", color: "#2196f3", label: "En approche"},
-    EN_ATTENTE:         { bg: "rgba(107,132,163,0.12)",color: "#6b84a3", label: "En attente" },
-    INCIDENT:           { bg: "rgba(239,68,68,0.15)",  color: "#ef4444", label: "Incident"   },
-  };
-  const s = map[statut] ?? map.EN_ATTENTE;
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      border: `1px solid ${s.color}44`,
-      borderRadius: 20, padding: "3px 10px",
-      fontSize: 11, fontWeight: 600,
-    }}>
-      {s.label}
-    </span>
-  );
-};
 
 // ─────────────────────────────────────────
 // SECTION DÉPLIABLE — CALENDRIER DE COLLECTE
@@ -423,7 +400,7 @@ const ResidenceCard = ({
           {residence.zoneNom && (
             <span className="residence-card__secteur">{residence.zoneNom}</span>
           )}
-          {arret && <Badge statut={arret.statut} />}
+          {arret && <StatutBadge statut={arret.statut} />}
         </div>
       </div>
 
