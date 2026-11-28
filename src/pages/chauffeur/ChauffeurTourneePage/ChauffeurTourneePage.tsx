@@ -9,6 +9,7 @@ import axios                           from "axios";
 import { Geolocation, type CallbackID } from "@capacitor/geolocation";
 import { useAuth }                     from "../../../hooks/useAuth";
 import { useMaTourneeAujourdhui }      from "../../../hooks/useTournees";
+import { choisirTournee } from "../../../utils/choisirTournee";
 import { useArretsByTournee }          from "../../../hooks/useArrets";
 import { useTypesCollecte }            from "../../../hooks/useCalendrierCollecte";
 import { demarrerTournee, terminerTournee } from "../../../api/tournee.api";
@@ -336,7 +337,7 @@ export default function ChauffeurTourneePage() {
   const chauffeurId = utilisateur?.id;
   const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useMaTourneeAujourdhui(chauffeurId);
   const confirmer = useConfirm();
-  const tournee = tournees?.[0];
+  const tournee = choisirTournee(tournees);
   const { data: typesCollecte } = useTypesCollecte();
   const typeCode = typesCollecte?.find(tc => tc.id === tournee?.typeCollecteId)?.code;
 

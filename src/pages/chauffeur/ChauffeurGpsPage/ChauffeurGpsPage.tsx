@@ -10,6 +10,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { useMaTourneeAujourdhui } from "../../../hooks/useTournees";
+import { choisirTournee } from "../../../utils/choisirTournee";
 import { useArretsByTournee } from "../../../hooks/useArrets";
 import { useTypesCollecte } from "../../../hooks/useCalendrierCollecte";
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
@@ -120,7 +121,7 @@ export default function ChauffeurGpsPage() {
 
   const chauffeurId = utilisateur?.id;
   const { data: tournees, isLoading: isLoadingTournees } = useMaTourneeAujourdhui(chauffeurId);
-  const tournee = tournees?.[0];
+  const tournee = choisirTournee(tournees);
   const { data: typesCollecte } = useTypesCollecte();
   const typeCode = typesCollecte?.find(tc => tc.id === tournee?.typeCollecteId)?.code;
 
