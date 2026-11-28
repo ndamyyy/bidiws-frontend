@@ -238,6 +238,26 @@
   flex-shrink: 0;
 }
 
+/* .admin-user-row__right (badge + rôle + boutons) refuse de rétrécir
+   (flex-shrink:0) et dépasse largement ce qu'il reste une fois l'avatar
+   et .admin-user-row__info (min-width:0, donc compressible jusqu'à 0)
+   placés — sans ça, .info est écrasé à 0px et son texte se superpose
+   visuellement à droite plutôt que de passer à la ligne. */
+@media (max-width: 480px) {
+  .admin-user-row {
+    flex-wrap: wrap;
+  }
+  .admin-user-row__info {
+    min-width: 140px;
+  }
+  .admin-user-row__right {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 8px;
+  }
+}
+
 .admin-user-row__action {
   padding: 6px 14px;
   border-radius: 8px;

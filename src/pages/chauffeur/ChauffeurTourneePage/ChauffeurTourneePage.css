@@ -219,6 +219,25 @@
 
 .c-arret-item__info { flex: 1; }
 
+/* .c-arret-item__actions (Valider + bouton incident) a flex-shrink:0 et
+   ne retrecit jamais, alors que .c-arret-item__info (flex:1, min-width
+   auto) peut se faire ecraser jusqu'au mot le plus long — sans plancher,
+   les actions depassent le bord de la carte au lieu de passer a la
+   ligne en dessous. */
+@media (max-width: 480px) {
+  .c-arret-item__row {
+    flex-wrap: wrap;
+  }
+  .c-arret-item__info {
+    min-width: 140px;
+  }
+  .c-arret-item__actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-left: 56px;
+  }
+}
+
 .c-arret-item__name {
   font-weight: 600;
   font-size: 14px;

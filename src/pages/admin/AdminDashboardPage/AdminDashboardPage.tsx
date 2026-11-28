@@ -81,7 +81,7 @@ const Badge = ({ statut }: { statut: string }) => {
   };
   const s = map[statut] ?? map.EN_ATTENTE;
   return (
-    <span style={{
+    <span className="admin-dashboard__badge" style={{
       background: s.bg, color: s.color,
       border: `1px solid ${s.color}44`,
       borderRadius: 20, padding: "3px 10px",

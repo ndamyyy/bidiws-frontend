@@ -106,7 +106,12 @@
 /* ─── Grille infos ─── */
 .gardien__info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, 1fr), pas 1fr seul : une piste de grille a par defaut un
+     minimum "auto" (= la largeur min-content de son contenu), donc sans
+     ce 0 explicite, le contenu le plus large (ex. "Chauffeur Test")
+     pousse la 2e colonne hors du conteneur au lieu de laisser son texte
+     retourner a la ligne. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
   margin-bottom: 20px;
   animation: fadeUp 0.4s 0.1s both cubic-bezier(0.22, 1, 0.36, 1);
@@ -135,6 +140,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.info-card__content {
+  min-width: 0;
 }
 
 .info-card__label {

@@ -25,6 +25,15 @@
   letter-spacing: -0.5px;
 }
 
+/* "Administration" est un seul mot insécable : à 28px il déborde
+   horizontellement (pas de point d'espace pour retourner à la ligne)
+   dès que le conteneur descend sous ~330px de large. */
+@media (max-width: 480px) {
+  .admin-dashboard__title {
+    font-size: 22px;
+  }
+}
+
 .admin-dashboard__subtitle {
   display: flex;
   align-items: center;
@@ -209,6 +218,16 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--signal);
+}
+
+/* Le badge statut local (map statut→couleur, voir composant Badge de
+   cette page) n'a pas de classe CSS propre à la base — juste un style
+   inline — donc pas de white-space:nowrap par défaut. Sans ça, le texte
+   ("En cours"…) se scinde sur deux lignes dès que la ligne flex parente
+   (.admin-tournee-item__header) est à l'étroit, en dessous de ~360px. */
+.admin-dashboard__badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ─── Barre de progression camion ─── */

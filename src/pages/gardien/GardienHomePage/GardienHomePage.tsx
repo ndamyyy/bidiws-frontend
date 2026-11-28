@@ -202,7 +202,7 @@ export default function GardienHomePage() {
             <div className="info-card__icon">
               <IconSmall name={item.icon} color="var(--accent-role)" />
             </div>
-            <div>
+            <div className="info-card__content">
               <div className="info-card__label">{item.label}</div>
               <div className="info-card__value">{item.value}</div>
             </div>
