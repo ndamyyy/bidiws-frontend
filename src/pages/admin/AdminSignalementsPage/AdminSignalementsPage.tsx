@@ -20,6 +20,9 @@ import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, Signalement, StatutSignalement } from "../../../types";
 import { AFFICHAGE_STATUT } from "../../../utils/statuts";
 import "./AdminSignalementsPage.css";
+import { formatDateHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // ICÔNE
@@ -76,9 +79,7 @@ const SignalementCard = ({
   onChangeStatut: (id: number, statut: StatutSignalement) => void;
 }) => {
   const style = STATUT_STYLE[signalement.statut] ?? STATUT_STYLE.OUVERT;
-  const date = new Date(signalement.createdAt).toLocaleString("fr-FR", {
-    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-  });
+  const date = formatDateHeure(signalement.createdAt, { day: "numeric", month: "short", year: "numeric" }, "Date inconnue");
 
   return (
     <AnimatedCard
@@ -117,6 +118,7 @@ const SignalementCard = ({
         <span className="admin-signalement-card__date">{date}</span>
         <Select
           className="admin-signalement-card__statut-select"
+          aria-label={`Statut du signalement n° ${signalement.id}`}
           options={STATUTS.map(s => ({ value: s, label: AFFICHAGE_STATUT[s].libelle }))}
           value={signalement.statut}
           onChange={(e) => onChangeStatut(signalement.id, e.target.value as StatutSignalement)}
@@ -142,7 +144,8 @@ export default function AdminSignalementsPage() {
   const [filtreStatut, setFiltreStatut] = useState<StatutSignalement>("OUVERT");
   const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
 
-  const { data: signalements, isLoading, isError, error } = useSignalementsByStatut(filtreStatut);
+  const requeteSignalements = useSignalementsByStatut(filtreStatut);
+  const { data: signalements, isLoading, isLoadingError, error } = requeteSignalements;
 
   // Détection des signalements réellement nouveaux (id jamais vu avant),
   // pas juste "affiché pour la première fois" — un changement de filtre
@@ -166,6 +169,7 @@ export default function AdminSignalementsPage() {
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await updateStatutSignalement(id, statut);
+      toast.success("Statut du signalement mis à jour.");
       await queryClient.invalidateQueries({ queryKey: ["signalements"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -181,14 +185,16 @@ export default function AdminSignalementsPage() {
   };
 
   const signalementsListe = [...(signalements ?? [])].sort((a, b) => b.id - a.id);
-  const backendMessage = isError && axios.isAxiosError<ApiError>(error) ? error.response?.data?.message : undefined;
+  const backendMessage = isLoadingError && axios.isAxiosError<ApiError>(error) ? error.response?.data?.message : undefined;
 
   return (
     <div>
       <div className="admin-signalements__header">
         <h1 className="admin-signalements__title">Signalements</h1>
         <p className="admin-signalements__subtitle">
-          {signalementsListe.length} signalement{signalementsListe.length > 1 ? "s" : ""} « {AFFICHAGE_STATUT[filtreStatut].libelle} »
+          {isLoadingError
+            ? "Nombre indisponible"
+            : `${signalementsListe.length} signalement${signalementsListe.length > 1 ? "s" : ""} « ${AFFICHAGE_STATUT[filtreStatut].libelle} »`}
         </p>
       </div>
 
@@ -199,10 +205,11 @@ export default function AdminSignalementsPage() {
         onChange={setFiltreStatut}
       />
 
-      {isError ? (
-        <div className="admin-signalements__empty">
-          {backendMessage ?? "Erreur lors du chargement des signalements."}
-        </div>
+      {isLoadingError ? (
+        <EtatErreur
+          message={backendMessage ?? "Impossible de charger les signalements."}
+          onReessayer={() => reessayer(requeteSignalements)}
+        />
       ) : signalementsListe.length === 0 ? (
         <div className="admin-signalements__empty">
           {`Aucun signalement avec le statut « ${AFFICHAGE_STATUT[filtreStatut].libelle} ».`}

@@ -14,6 +14,9 @@ import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCo
 import { Button } from "../../../components/ui/Button/Button";
 import SignalementForm from "../../../components/SignalementForm/SignalementForm";
 import "./HabitantHomePage.css";
+import { dateDuJourISO, formatDate, formatHeure, FORMAT_DATE_LONGUE } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // ICÔNES CONSEILS
@@ -85,9 +88,6 @@ const JOURS: Record<number, string> = {
 
 const jsDayToJourSemaine = (jsDay: number): number => (jsDay === 0 ? 7 : jsDay);
 
-const formatHeure = (heure: string | undefined): string =>
-  heure ? heure.replace(":", "h") : "—";
-
 // ─────────────────────────────────────────
 // PAGE PRINCIPALE
 // ─────────────────────────────────────────
@@ -98,8 +98,8 @@ export default function HabitantHomePage() {
   const [signalementOpen, setSignalementOpen] = useState<boolean>(false);
 
   const habitantId = utilisateur?.id;
-  const { data: residencesHabitant, isLoading: isLoadingResidences, isError: isErrorResidences } =
-    useResidencesHabitant(habitantId);
+  const requeteResidences = useResidencesHabitant(habitantId);
+  const { data: residencesHabitant, isLoading: isLoadingResidences } = requeteResidences;
 
   const residenceLien = residencesHabitant?.[0];
   const residenceId   = residenceLien?.residenceId;
@@ -109,8 +109,8 @@ export default function HabitantHomePage() {
   // plus élevé comme proxy du plus récent (auto-incrément, monotone,
   // toujours présent), en l'absence d'un vrai filtre par date côté
   // backend. Voir le commentaire équivalent dans GardienHomePage.
-  const { data: arrets, isLoading: isLoadingArrets, isError: isErrorArrets } =
-    useArretsByResidence(residenceId);
+  const requeteArrets = useArretsByResidence(residenceId);
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
 
   const arretActuel = arrets
     ? [...arrets].sort((a, b) => b.id - a.id)[0]
@@ -119,12 +119,13 @@ export default function HabitantHomePage() {
   const isConfirmeAujourdhui = arretActuel?.statut === "COLLECTE_CONFIRMEE";
   const isApprocheAujourdhui = arretActuel?.statut === "EN_APPROCHE";
 
-  const { data: calendrier, isLoading: isLoadingCalendrier, isError: isErrorCalendrier } =
-    useCalendrierCollecte(residenceId);
+  const requeteCalendrier = useCalendrierCollecte(residenceId);
+  const { data: calendrier, isLoading: isLoadingCalendrier } = requeteCalendrier;
   const { data: typesCollecte, isLoading: isLoadingTypes } = useTypesCollecte();
 
   const isChargement = isLoadingResidences || isLoadingArrets || isLoadingCalendrier || isLoadingTypes;
-  const isErreur = isErrorResidences || isErrorArrets || isErrorCalendrier;
+  const requetes = [requeteResidences, requeteArrets, requeteCalendrier];
+  const isErreur = requetes.some(q => q.isLoadingError);
 
   if (isChargement) {
     return <LoadingSpinner />;
@@ -139,9 +140,7 @@ export default function HabitantHomePage() {
         <div className="habitant__header">
           <h1 className="habitant__title">Prochaine collecte</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement de vos informations de collecte.
-        </div>
+        <EtatErreur message="Impossible de charger vos informations de collecte." onReessayer={() => reessayer(...requetes)} />
       </div>
     );
   }
@@ -177,9 +176,7 @@ export default function HabitantHomePage() {
   const prochaine = calendrierTrie[0];
   const prochainType = typesCollecte?.find(t => t.id === prochaine?.typeCollecteId);
 
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday: "long", day: "numeric", month: "long",
-  });
+  const today = formatDate(dateDuJourISO(), FORMAT_DATE_LONGUE);
 
   // ── Statut du jour (section "Aujourd'hui") — mêmes classes/couleurs
   // sémantiques que GardienHomePage, déclinées ici en habitant__today ──

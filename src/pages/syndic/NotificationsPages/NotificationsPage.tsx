@@ -10,6 +10,10 @@ import { useToast }             from "../../../hooks/useToast";
 import { extractErrorMessage }  from "../../../utils/extractErrorMessage";
 import type { Notification }    from "../../../types";
 import "./NotificationsPage.css";
+import { formatDateHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
+import type { KeyboardEvent } from "react";
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -84,8 +88,19 @@ const NotifItem = ({
   return (
     <div
       className={`notif-item ${!notif.lu ? "notif-item--unread" : ""}`}
-      onClick={() => onRead(notif.id)}
+      // Seule une notification non lue est une action : la marquer lue.
+      {...(!notif.lu && {
+        role: "button",
+        tabIndex: 0,
+        onClick: () => onRead(notif.id),
+        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          onRead(notif.id);
+        },
+      })}
     >
+      {!notif.lu && <span className="sr-only">Non lue, activer pour marquer comme lue.</span>}
       {/* Icône */}
       <div
         className="notif-item__icon"
@@ -101,7 +116,7 @@ const NotifItem = ({
         </div>
         <div className="notif-item__message">{notif.message}</div>
         <div className="notif-item__footer">
-          <span className="notif-item__time">{notif.heureEnvoi}</span>
+          <span className="notif-item__time">{formatDateHeure(notif.heureEnvoi, undefined, "Date inconnue")}</span>
           <span className="notif-item__canal">{notif.canal}</span>
         </div>
       </div>
@@ -117,7 +132,8 @@ const NotifItem = ({
 // ─────────────────────────────────────────
 
 export default function NotificationsPage() {
-  const { notifications, nonLuesCount, marquerLue, marquerToutesLues } = useNotifications();
+  const { notifications, nonLuesCount, marquerLue, marquerToutesLues,
+    chargement, erreurChargement, recharger } = useNotifications();
   const toast = useToast();
   const [isMarkingAll, setIsMarkingAll] = useState<boolean>(false);
 
@@ -146,7 +162,9 @@ export default function NotificationsPage() {
         <div>
           <h1 className="notifs__title">Notifications</h1>
           <p className="notifs__subtitle">
-            {nonLuesCount > 0 ? `${nonLuesCount} non lue${nonLuesCount > 1 ? "s" : ""}` : "Tout est lu"}
+            {chargement || erreurChargement
+              ? "Notifications indisponibles pour le moment"
+              : nonLuesCount > 0 ? `${nonLuesCount} non lue${nonLuesCount > 1 ? "s" : ""}` : "Tout est lu"}
           </p>
         </div>
         {nonLuesCount > 0 && (
@@ -155,6 +173,16 @@ export default function NotificationsPage() {
           </button>
         )}
       </div>
+
+      {erreurChargement && (
+        <EtatErreur message="Impossible de charger vos notifications." onReessayer={recharger} />
+      )}
+      {chargement && <LoadingSpinner />}
+      {!chargement && !erreurChargement && notifications.length === 0 && (
+        <div style={{ padding: "24px 0", color: "var(--text-secondary)", fontSize: 13 }}>
+          Aucune notification.
+        </div>
+      )}
 
       <StaggerContainer className="notifs__list">
         {notifications.map(n => (

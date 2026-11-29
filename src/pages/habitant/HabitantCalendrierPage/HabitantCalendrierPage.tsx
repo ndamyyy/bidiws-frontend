@@ -13,6 +13,9 @@ import { useCalendrierCollecte, useTypesCollecte } from "../../../hooks/useCalen
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCollecteIcon";
 import "./HabitantCalendrierPage.css";
+import { formatHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // HELPERS
@@ -27,9 +30,6 @@ const JOURS: Record<number, string> = {
   5: "Vendredi", 6: "Samedi", 7: "Dimanche",
 };
 
-const formatHeure = (heure: string | undefined): string =>
-  heure ? heure.replace(":", "h") : "—";
-
 // ─────────────────────────────────────────
 // PAGE PRINCIPALE
 // ─────────────────────────────────────────
@@ -38,18 +38,18 @@ export default function HabitantCalendrierPage() {
   const { utilisateur } = useAuth();
 
   const habitantId = utilisateur?.id;
-  const { data: residencesHabitant, isLoading: isLoadingResidences, isError: isErrorResidences } =
-    useResidencesHabitant(habitantId);
+  const requeteResidences = useResidencesHabitant(habitantId);
+  const { data: residencesHabitant, isLoading: isLoadingResidences } = requeteResidences;
 
   const residenceLien = residencesHabitant?.[0];
   const residenceId   = residenceLien?.residenceId;
 
-  const { data: calendrier, isLoading: isLoadingCalendrier, isError: isErrorCalendrier } =
-    useCalendrierCollecte(residenceId);
+  const requeteCalendrier = useCalendrierCollecte(residenceId);
+  const { data: calendrier, isLoading: isLoadingCalendrier } = requeteCalendrier;
   const { data: typesCollecte, isLoading: isLoadingTypes } = useTypesCollecte();
 
   const isChargement = isLoadingResidences || isLoadingCalendrier || isLoadingTypes;
-  const isErreur = isErrorResidences || isErrorCalendrier;
+  const isErreur = requeteResidences.isLoadingError || requeteCalendrier.isLoadingError;
 
   if (isChargement) {
     return <LoadingSpinner />;
@@ -64,9 +64,7 @@ export default function HabitantCalendrierPage() {
         <div className="habitant-calendrier__header">
           <h1 className="habitant-calendrier__title">Calendrier de collecte</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement de votre calendrier de collecte.
-        </div>
+        <EtatErreur message="Impossible de charger votre calendrier de collecte." onReessayer={() => reessayer(requeteResidences, requeteCalendrier)} />
       </div>
     );
   }

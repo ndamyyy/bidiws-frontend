@@ -37,6 +37,7 @@ export function FilterGroup<T extends string>({
         <button
           key={o.value}
           type="button"
+          aria-pressed={value === o.value}
           className={`ui-filter-pill ${value === o.value ? "ui-filter-pill--active" : ""}`}
           onClick={() => onChange(o.value)}
         >

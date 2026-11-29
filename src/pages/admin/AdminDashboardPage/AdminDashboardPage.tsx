@@ -16,6 +16,9 @@ import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpi
 import type { StatutSignalement } from "../../../types";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminDashboardPage.css";
+import { dateDuJourISO, formatDate, FORMAT_DATE_LONGUE } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // Pas de route "tous statuts confondus" côté backend (statut est un
 // paramètre obligatoire, voir signalements.api.ts) — on interroge les
@@ -118,7 +121,8 @@ const StatCard = ({
   label, value, color, bg, icon, delay,
 }: {
   label : string;
-  value : number;
+  /** undefined : donnée indisponible (chargement ou erreur), jamais 0. */
+  value : number | undefined;
   color : string;
   bg    : string;
   icon  : JSX.Element;
@@ -127,7 +131,7 @@ const StatCard = ({
   const [displayed, setDisplayed] = useState(0);
 
   useEffect(() => {
-    if (value === 0) return;
+    if (!value) return;
     let current = 0;
     const step = Math.max(Math.floor(800 / value), 16);
     const timer = setInterval(() => {
@@ -146,7 +150,9 @@ const StatCard = ({
         </div>
         <span className="admin-stat-card__period">Aujourd'hui</span>
       </div>
-      <div className="admin-stat-card__value" style={{ color }}>{displayed}</div>
+      <div className="admin-stat-card__value" style={{ color }}>
+        {value === undefined ? "—" : value === 0 ? 0 : displayed}
+      </div>
       <div className="admin-stat-card__label">{label}</div>
     </div>
   );
@@ -158,13 +164,17 @@ const StatCard = ({
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
-  const now  = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
 
-  const { data: villes,     isLoading: isLoadingVilles }     = useVilles();
-  const { data: camions,    isLoading: isLoadingCamions }    = useCamions();
-  const { data: residences, isLoading: isLoadingResidences } = useResidences();
-  const { data: tournees,   isLoading: isLoadingTournees }   = useTournees({ date });
+  const requeteVilles     = useVilles();
+  const requeteCamions    = useCamions();
+  const requeteResidences = useResidences();
+  const requeteTournees   = useTournees({ date });
+  const { data: villes,     isLoading: isLoadingVilles }     = requeteVilles;
+  const { data: camions,    isLoading: isLoadingCamions }    = requeteCamions;
+  const { data: residences, isLoading: isLoadingResidences } = requeteResidences;
+  const { data: tournees,   isLoading: isLoadingTournees }   = requeteTournees;
+  const requetesEssentielles = [requeteVilles, requeteCamions, requeteResidences, requeteTournees];
 
   const tourneesListe = tournees ?? [];
 
@@ -188,7 +198,7 @@ export default function AdminDashboardPage() {
   });
 
   const isLoadingSignalements = signalementsQueries.some(q => q.isLoading);
-  const isErrorSignalements   = signalementsQueries.some(q => q.isError);
+  const isErrorSignalements   = signalementsQueries.some(q => q.isLoadingError);
 
   const isChargementEssentiel =
     isLoadingVilles || isLoadingCamions || isLoadingResidences || isLoadingTournees;
@@ -197,11 +207,9 @@ export default function AdminDashboardPage() {
     return <LoadingSpinner />;
   }
 
-  const tourneesEnCours = tourneesListe.filter(t => t.statut === 'EN_COURS').length;
+  const tourneesEnCours = tournees?.filter(t => t.statut === 'EN_COURS').length;
 
-  const today = now.toLocaleDateString("fr-FR", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+  const today = formatDate(date, FORMAT_DATE_LONGUE);
 
   const signalementsRecents = signalementsQueries
     .flatMap(q => q.data ?? [])
@@ -221,15 +229,22 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {requetesEssentielles.some(q => q.isLoadingError) && (
+        <EtatErreur
+          message="Certaines données n'ont pas pu être chargées : les compteurs concernés affichent « — »."
+          onReessayer={() => reessayer(...requetesEssentielles)}
+        />
+      )}
+
       {/* ── Stats ── */}
       <div className="admin-dashboard__stats">
         <StatCard
-          label="Villes" value={villes?.length ?? 0}
+          label="Villes" value={villes?.length}
           color="#5B6CFF" bg="rgba(91,108,255,0.12)"
           icon={<IconCity color="#5B6CFF" />} delay={0.05}
         />
         <StatCard
-          label="Camions" value={camions?.length ?? 0}
+          label="Camions" value={camions?.length}
           color="#39FF8C" bg="rgba(57,255,140,0.12)"
           icon={<IconTruck color="#39FF8C" />} delay={0.10}
         />
@@ -239,7 +254,7 @@ export default function AdminDashboardPage() {
           icon={<IconClock color="#5B6CFF" />} delay={0.15}
         />
         <StatCard
-          label="Résidences" value={residences?.length ?? 0}
+          label="Résidences" value={residences?.length}
           color="#39FF8C" bg="rgba(57,255,140,0.12)"
           icon={<IconHome color="#39FF8C" />} delay={0.20}
         />
@@ -251,9 +266,14 @@ export default function AdminDashboardPage() {
           <h2 className="admin-dashboard__section-title">Tournées du jour</h2>
         </div>
 
-        {tourneesListe.length === 0 && (
+        {requeteTournees.isLoadingError ? (
+          <EtatErreur
+            message="Impossible de charger les tournées du jour."
+            onReessayer={() => reessayer(requeteTournees)}
+          />
+        ) : tourneesListe.length === 0 ? (
           <div className="admin-dashboard__empty">Aucune tournée programmée aujourd'hui.</div>
-        )}
+        ) : null}
 
         {tourneesListe.map((t, i) => {
           const arretsListe = arretsQueries[i]?.data ?? [];
@@ -277,12 +297,12 @@ export default function AdminDashboardPage() {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="admin-tournee-item__count">
-                    {isLoadingArret ? "…" : `${done}/${total}`}
+                    {arretsQueries[i]?.data ? `${done}/${total}` : isLoadingArret ? "…" : "Arrêts indisponibles"}
                   </span>
                   <StatutBadge statut={t.statut} />
                 </div>
               </div>
-              <TruckRoute progress={progress} arrets={total} />
+              {arretsQueries[i]?.data && <TruckRoute progress={progress} arrets={total} />}
             </div>
           );
         })}
@@ -307,8 +327,11 @@ export default function AdminDashboardPage() {
         )}
 
         {isErrorSignalements && (
-          <div className="admin-dashboard__empty" style={{ padding: "14px 22px" }}>
-            Erreur lors du chargement des signalements.
+          <div className="admin-dashboard__empty" style={{ padding: "0 22px" }}>
+            <EtatErreur
+              message="Impossible de charger tous les signalements : la liste peut être incomplète."
+              onReessayer={() => reessayer(...signalementsQueries)}
+            />
           </div>
         )}
 
@@ -322,7 +345,14 @@ export default function AdminDashboardPage() {
           <div
             key={s.id}
             className="admin-signalement-item"
+            role="button"
+            tabIndex={0}
             onClick={() => navigate("/admin/signalements")}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              navigate("/admin/signalements");
+            }}
             style={{ cursor: "pointer" }}
           >
             <div

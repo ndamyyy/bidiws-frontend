@@ -37,3 +37,10 @@ export const removeTokens = async (): Promise<void> => {
   await Preferences.remove({ key: TOKEN_KEY });
   await Preferences.remove({ key: REFRESH_TOKEN_KEY });
 };
+
+// Tout ce qui identifie l'utilisateur sur cet appareil : même nettoyage
+// pour une déconnexion volontaire et pour une session expirée.
+export const effacerSession = async (): Promise<void> => {
+  await removeTokens();
+  localStorage.removeItem("bidiws_user");
+};

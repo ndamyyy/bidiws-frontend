@@ -31,4 +31,7 @@
   background: var(--signal-dim-10);
   border-color: var(--signal-dim-20);
   color: var(--signal);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

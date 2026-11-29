@@ -1,0 +1,18 @@
+.ui-etat-erreur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--critical) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 25%, transparent);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+
+.ui-etat-erreur__message {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--critical);
+}

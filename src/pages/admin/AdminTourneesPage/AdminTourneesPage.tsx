@@ -33,13 +33,14 @@ import type { ApiError, ResidenceADesservir, Tournee } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminTourneesPage.css";
+import { dateDuJourISO, formatDate } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // DATE DU JOUR (YYYY-MM-DD)
 // ─────────────────────────────────────────
 
-const today = new Date();
-const TODAY_ISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -63,7 +64,9 @@ const AjouterArretForm = ({
   onDone: () => void;
 }) => {
   const queryClient = useQueryClient();
-  const { data: residences, isLoading: isLoadingResidences } = useResidences();
+  const toast = useToast();
+  const requeteResidences = useResidences();
+  const { data: residences, isLoading: isLoadingResidences } = requeteResidences;
 
   const [residenceId, setResidenceId] = useState<string>("");
   const [ordre, setOrdre] = useState<string>("1");
@@ -91,6 +94,7 @@ const AjouterArretForm = ({
         typesConteneurs: typesConteneurs || undefined,
       });
       await queryClient.invalidateQueries({ queryKey: ["arrets", "tournee", tourneeId] });
+      toast.success("Arrêt ajouté.");
       onDone();
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -103,6 +107,11 @@ const AjouterArretForm = ({
   return (
     <form className="admin-tournee-card__add-arret-form" onSubmit={handleSubmit}>
       {error && <div className="admin-tournees__error" style={{ gridColumn: "1 / -1" }}>{error}</div>}
+      {requeteResidences.isLoadingError && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <EtatErreur message="Impossible de charger les résidences." onReessayer={() => reessayer(requeteResidences)} />
+        </div>
+      )}
 
       <Select
         label="Résidence"
@@ -316,7 +325,8 @@ const TourneeCard = ({
   isAddArretOpen  : boolean;
   onToggleAddArret: () => void;
 }) => {
-  const { data: arrets, isLoading: isLoadingArrets } = useArretsByTournee(tournee.id);
+  const requeteArrets = useArretsByTournee(tournee.id);
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
 
   const arretsListe = [...(arrets ?? [])].sort((a, b) => a.ordre - b.ordre);
 
@@ -351,7 +361,10 @@ const TourneeCard = ({
 
       <div className="admin-tournee-card__arrets">
         {isLoadingArrets && <div className="admin-tournee-card__arrets-empty">Chargement des arrêts…</div>}
-        {!isLoadingArrets && arretsListe.length === 0 && (
+        {requeteArrets.isLoadingError && (
+          <EtatErreur message="Impossible de charger les arrêts." onReessayer={() => reessayer(requeteArrets)} />
+        )}
+        {arrets && arretsListe.length === 0 && (
           <div className="admin-tournee-card__arrets-empty">Aucun arrêt sur cette tournée.</div>
         )}
         {arretsListe.map(a => (
@@ -364,10 +377,10 @@ const TourneeCard = ({
         ))}
       </div>
 
-      {tournee.statut !== "ANNULEE" && (
+      {tournee.statut !== "ANNULEE" && arrets && (
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="admin-tournee-card__add-arret-toggle" onClick={onToggleAddArret}>
+            <button className="admin-tournee-card__add-arret-toggle" onClick={onToggleAddArret} aria-expanded={isAddArretOpen}>
               {isAddArretOpen ? "Fermer" : "Ajouter un arrêt"}
             </button>
             {/* La zone est nécessaire pour interroger le calendrier (params
@@ -409,18 +422,24 @@ export default function AdminTourneesPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const [selectedDate, setSelectedDate] = useState<string>(TODAY_ISO);
-  const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useTournees({ date: selectedDate });
+  const [selectedDate, setSelectedDate] = useState<string>(() => dateDuJourISO());
+  const requeteTournees = useTournees({ date: selectedDate });
+  const { data: tournees, isLoading: isLoadingTournees, isLoadingError: isErrorTournees } = requeteTournees;
   const confirmer = useConfirm();
 
-  const { data: typesCollecte, isLoading: isLoadingTypes }  = useTypesCollecte();
-  const { data: camions,       isLoading: isLoadingCamions } = useCamions();
-  const { data: utilisateurs,  isLoading: isLoadingUsers }   = useAdminUtilisateurs();
-  const { data: zones,         isLoading: isLoadingZones }   = useZones();
+  const requeteTypes        = useTypesCollecte();
+  const requeteCamions      = useCamions();
+  const requeteUtilisateurs = useAdminUtilisateurs();
+  const requeteZones        = useZones();
+  const { data: typesCollecte, isLoading: isLoadingTypes }   = requeteTypes;
+  const { data: camions,       isLoading: isLoadingCamions } = requeteCamions;
+  const { data: utilisateurs,  isLoading: isLoadingUsers }   = requeteUtilisateurs;
+  const { data: zones,         isLoading: isLoadingZones }   = requeteZones;
+  const requetesCreation = [requeteTypes, requeteCamions, requeteUtilisateurs, requeteZones];
   const chauffeurs = (utilisateurs ?? []).filter(u => u.role === "CHAUFFEUR");
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
-  const [dateTournee,    setDateTournee]    = useState<string>(TODAY_ISO);
+  const [dateTournee,    setDateTournee]    = useState<string>(() => dateDuJourISO());
   const [typeCollecteId, setTypeCollecteId] = useState<string>("");
   const [camionId,       setCamionId]       = useState<string>("");
   const [chauffeurId,    setChauffeurId]    = useState<string>("");
@@ -474,7 +493,7 @@ export default function AdminTourneesPage() {
     const tournee = tournees?.find(t => t.id === id);
     const accord = await confirmer({
       titre: "Annuler cette tournée ?",
-      message: `${tournee?.typeCollecteLibelle} du ${tournee?.dateTournee}, ${tournee?.chauffeurPrenom} ${tournee?.chauffeurNom}. Elle ne pourra plus être démarrée.`,
+      message: `${tournee?.typeCollecteLibelle} du ${formatDate(tournee?.dateTournee, undefined, "(date inconnue)")}, ${tournee?.chauffeurPrenom} ${tournee?.chauffeurNom}. Elle ne pourra plus être démarrée.`,
       libelleAction: "Annuler la tournée",
       libelleRetour: "Retour",
     });
@@ -482,6 +501,7 @@ export default function AdminTourneesPage() {
     setAnnulPendingIds(prev => new Set(prev).add(id));
     try {
       await annulerTournee(id);
+      toast.success("Tournée annulée.");
       await queryClient.invalidateQueries({ queryKey: ["tournees"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -509,9 +529,13 @@ export default function AdminTourneesPage() {
         <div className="admin-tournees__header">
           <h1 className="admin-tournees__title">Tournées</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement des tournées.
-        </div>
+        <EtatErreur message="Impossible de charger les tournées." onReessayer={() => reessayer(requeteTournees)} />
+        <Input
+          label="Date"
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+        />
       </div>
     );
   }
@@ -525,7 +549,7 @@ export default function AdminTourneesPage() {
         <div>
           <h1 className="admin-tournees__title">Tournées</h1>
           <p className="admin-tournees__subtitle">
-            {tourneesListe.length} tournée{tourneesListe.length > 1 ? "s" : ""} le {selectedDate}
+            {tourneesListe.length} tournée{tourneesListe.length > 1 ? "s" : ""} le {formatDate(selectedDate, undefined, "(date non choisie)")}
           </p>
         </div>
         <Input
@@ -541,6 +565,7 @@ export default function AdminTourneesPage() {
         <button
           className="admin-tournees__create-toggle"
           onClick={() => setCreateOpen(o => !o)}
+          aria-expanded={createOpen}
         >
           Créer une tournée
           <span className={`admin-tournees__create-chevron ${createOpen ? "admin-tournees__create-chevron--open" : ""}`}>
@@ -552,6 +577,11 @@ export default function AdminTourneesPage() {
           <div className="admin-tournees__create-body">
             {isChargementCreateData ? (
               <LoadingSpinner />
+            ) : requetesCreation.some(q => q.isLoadingError) ? (
+              <EtatErreur
+                message="Impossible de charger les données du formulaire."
+                onReessayer={() => reessayer(...requetesCreation)}
+              />
             ) : chauffeurs.length === 0 || (camions ?? []).length === 0 || (typesCollecte ?? []).length === 0 ? (
               <div className="admin-tournees__error">
                 Il manque au moins une donnée nécessaire (chauffeur, camion ou
@@ -562,7 +592,7 @@ export default function AdminTourneesPage() {
                 {createError && <div className="admin-tournees__error">{createError}</div>}
                 {createSuccess && (
                   <div className="admin-tournees__success">
-                    Tournée #{createSuccess.id} créée avec succès ({createSuccess.dateTournee}).
+                    Tournée #{createSuccess.id} créée avec succès ({formatDate(createSuccess.dateTournee)}).
                   </div>
                 )}
 

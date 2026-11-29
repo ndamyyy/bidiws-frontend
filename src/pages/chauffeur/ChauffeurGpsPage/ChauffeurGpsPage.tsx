@@ -20,6 +20,9 @@ import { Button } from "../../../components/ui/Button/Button";
 import type { Arret } from "../../../types";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ChauffeurGpsPage.css";
+import { formatHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -71,11 +74,11 @@ const TimelineItem = ({
         )}
         {arret.heureCollecte ? (
           <div className="chauffeur-gps__item-heure">
-            ✓ Collecté à {new Date(arret.heureCollecte).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            ✓ Collecté à {formatHeure(arret.heureCollecte)}
           </div>
         ) : arret.heureEstimee ? (
           <div className="chauffeur-gps__item-heure">
-            Estimé à {new Date(arret.heureEstimee).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            Estimé à {formatHeure(arret.heureEstimee)}
           </div>
         ) : null}
         <div className="chauffeur-gps__item-badge">
@@ -95,17 +98,33 @@ export default function ChauffeurGpsPage() {
   const navigate = useNavigate();
 
   const chauffeurId = utilisateur?.id;
-  const { data: tournees, isLoading: isLoadingTournees } = useMaTourneeAujourdhui(chauffeurId);
+  const requeteTournees = useMaTourneeAujourdhui(chauffeurId);
+  const { data: tournees, isLoading: isLoadingTournees } = requeteTournees;
   const tournee = choisirTournee(tournees);
   const { data: typesCollecte } = useTypesCollecte();
   const typeCode = typesCollecte?.find(tc => tc.id === tournee?.typeCollecteId)?.code;
 
-  const { data: arrets, isLoading: isLoadingArrets } = useArretsByTournee(tournee?.id);
+  const requeteArrets = useArretsByTournee(tournee?.id);
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
 
   const isChargement = isLoadingTournees || isLoadingArrets;
 
   if (isChargement) {
     return <LoadingSpinner />;
+  }
+
+  if (requeteTournees.isLoadingError || requeteArrets.isLoadingError) {
+    return (
+      <div>
+        <div className="chauffeur-gps__header">
+          <h1 className="chauffeur-gps__title">Suivi GPS</h1>
+        </div>
+        <EtatErreur
+          message="Impossible de charger la tournée."
+          onReessayer={() => reessayer(requeteTournees, requeteArrets)}
+        />
+      </div>
+    );
   }
 
   if (!tournee) {

@@ -29,6 +29,8 @@ import type { ApiError, Role, Utilisateur } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminUsersPage.css";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // LIBELLÉS RÔLE
@@ -76,10 +78,12 @@ const EditUserPanel = ({
 
   // ── Résidence (déménagement) — HABITANT uniquement ──
   const queryClient = useQueryClient();
-  const { data: residences, isLoading: isLoadingResidences } = useResidences();
-  const { data: residencesHabitant } = useResidencesHabitant(
+  const requeteResidences = useResidences();
+  const { data: residences, isLoading: isLoadingResidences } = requeteResidences;
+  const requeteResidenceActuelle = useResidencesHabitant(
     utilisateur.role === "HABITANT" ? utilisateur.id : undefined
   );
+  const { data: residencesHabitant } = requeteResidenceActuelle;
   const residenceActuelle = residencesHabitant?.[0];
 
   const [editResidenceId, setEditResidenceId] = useState<string>("");
@@ -242,7 +246,13 @@ const EditUserPanel = ({
           {residenceSuccess && (
             <div className="admin-users__success">Résidence mise à jour.</div>
           )}
-          {!residenceActuelle && (
+          {(requeteResidences.isLoadingError || requeteResidenceActuelle.isLoadingError) && (
+            <EtatErreur
+              message="Impossible de charger les informations de résidence."
+              onReessayer={() => reessayer(requeteResidences, requeteResidenceActuelle)}
+            />
+          )}
+          {residencesHabitant && !residenceActuelle && (
             <div className="admin-user-edit__reveal-warning" style={{ marginBottom: 10 }}>
               Cet habitant n'est rattaché à aucune résidence actuellement.
             </div>
@@ -308,7 +318,7 @@ const UserRow = ({
           <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
             {ROLE_LABEL[utilisateur.role] ?? utilisateur.role}
           </span>
-          <button className="admin-user-row__action" onClick={onToggleEdit}>
+          <button className="admin-user-row__action" onClick={onToggleEdit} aria-expanded={isEditing}>
             {isEditing ? "Fermer" : "Modifier"}
           </button>
           <button
@@ -341,8 +351,10 @@ export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const confirmer = useConfirm();
-  const { data: utilisateurs, isLoading, isError } = useAdminUtilisateurs();
-  const { data: villes, isLoading: isLoadingVilles } = useVilles();
+  const requeteUtilisateurs = useAdminUtilisateurs();
+  const { data: utilisateurs, isLoading, isLoadingError } = requeteUtilisateurs;
+  const requeteVilles = useVilles();
+  const { data: villes, isLoading: isLoadingVilles } = requeteVilles;
 
   const [filtreRole, setFiltreRole] = useState<Role | "TOUS">("TOUS");
   const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
@@ -366,15 +378,13 @@ export default function AdminUsersPage() {
   // Sans ce garde, une requête en erreur (data: undefined) retombait
   // silencieusement sur "0 utilisateur enregistré" — indiscernable
   // d'un vrai compte admin sans utilisateurs, sans message explicite.
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div>
         <div className="admin-users__header">
           <h1 className="admin-users__title">Utilisateurs</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement des utilisateurs.
-        </div>
+        <EtatErreur message="Impossible de charger les utilisateurs." onReessayer={() => reessayer(requeteUtilisateurs)} />
       </div>
     );
   }
@@ -403,6 +413,7 @@ export default function AdminUsersPage() {
       } else {
         await activerUtilisateur(u.id);
       }
+      toast.success(u.actif ? "Compte désactivé." : "Compte réactivé.");
       await queryClient.invalidateQueries({ queryKey: ["admin-utilisateurs"] });
     } catch (e) {
       console.error("BIDIWS — Erreur changement statut utilisateur", e);
@@ -417,6 +428,7 @@ export default function AdminUsersPage() {
   };
 
   const handleEditDone = async (): Promise<void> => {
+    toast.success("Compte mis à jour.");
     setEditingId(null);
     await queryClient.invalidateQueries({ queryKey: ["admin-utilisateurs"] });
   };
@@ -463,6 +475,7 @@ export default function AdminUsersPage() {
       }
       resetCreateForm();
       setCreateOpen(false);
+      toast.success("Compte créé.");
       await queryClient.invalidateQueries({ queryKey: ["admin-utilisateurs"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -484,9 +497,16 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {requeteVilles.isLoadingError && (
+        <EtatErreur
+          message="Impossible de charger les villes, nécessaires aux comptes Mairie."
+          onReessayer={() => reessayer(requeteVilles)}
+        />
+      )}
+
       {/* ── Création (accordéon) ── */}
       <div className="admin-users__create">
-        <button className="admin-users__create-toggle" onClick={() => setCreateOpen(o => !o)}>
+        <button className="admin-users__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
           {createOpen ? "Fermer" : "Ajouter un utilisateur"}
         </button>
 

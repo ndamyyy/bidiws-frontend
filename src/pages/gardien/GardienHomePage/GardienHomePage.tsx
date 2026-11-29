@@ -15,15 +15,13 @@ import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpi
 import { Button } from "../../../components/ui/Button/Button";
 import SignalementForm from "../../../components/SignalementForm/SignalementForm";
 import "./GardienHomePage.css";
+import { formatDateHeure, formatHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────
-
-const formatHeure = (iso: string | undefined): string => {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-};
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -66,13 +64,14 @@ const IconSmall = ({ name, color }: { name: string; color: string }) => {
 
 export default function GardienHomePage() {
   const { utilisateur } = useAuth();
-  const { notifications } = useNotifications();
+  const { notifications, chargement: chargementNotifs, erreurChargement: erreurNotifs,
+    recharger: rechargerNotifs } = useNotifications();
   const [signalementOpen, setSignalementOpen] = useState<boolean>(false);
 
   // ── Résidence(s) du gardien connecté ──
   const gardienId = utilisateur?.id;
-  const { data: residencesGardien, isLoading: isLoadingResidences, isError: isErrorResidences } =
-    useResidencesGardien(gardienId);
+  const requeteResidences = useResidencesGardien(gardienId);
+  const { data: residencesGardien, isLoading: isLoadingResidences } = requeteResidences;
 
   const residenceLien = residencesGardien?.find(r => r.principal) ?? residencesGardien?.[0];
   const residenceId   = residenceLien?.residenceId;
@@ -84,18 +83,20 @@ export default function GardienHomePage() {
   // proxy du plus récent (auto-incrément, monotone, toujours présent).
   // Ce n'est pas une garantie que c'est l'arrêt "d'aujourd'hui", juste
   // le plus raisonnable en attendant un vrai filtre côté backend.
-  const { data: arrets, isLoading: isLoadingArrets, isError: isErrorArrets } = useQuery({
+  const requeteArrets = useQuery({
     queryKey: ["arrets", "residence", residenceId],
     queryFn: () => getArretsByResidence(residenceId as number),
     enabled: residenceId !== undefined,
   });
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
 
   const arretActuel = arrets
     ? [...arrets].sort((a, b) => b.id - a.id)[0]
     : undefined;
 
   // ── Tournée de l'arrêt actuel (type de collecte, chauffeur, camion) ──
-  const { data: tournee, isLoading: isLoadingTournee, isError: isErrorTournee } = useTournee(arretActuel?.tourneeId);
+  const requeteTournee = useTournee(arretActuel?.tourneeId);
+  const { data: tournee, isLoading: isLoadingTournee } = requeteTournee;
 
   // ── Notifications du gardien, scopées à cette résidence ──
   const mesNotifs = notifications.filter(n => n.residenceId === residenceId);
@@ -105,7 +106,8 @@ export default function GardienHomePage() {
   const isApproching = arretActuel?.statut === 'EN_APPROCHE';
 
   const isChargement = isLoadingResidences || isLoadingArrets || isLoadingTournee;
-  const isErreur = isErrorResidences || isErrorArrets || isErrorTournee;
+  const requetes = [requeteResidences, requeteArrets, requeteTournee];
+  const isErreur = requetes.some(q => q.isLoadingError);
 
   const heroClass = isConfirmed
     ? "gardien__hero--confirmed"
@@ -134,9 +136,7 @@ export default function GardienHomePage() {
         <div className="gardien__header">
           <h1 className="gardien__title">Ma résidence</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement de votre résidence.
-        </div>
+        <EtatErreur message="Impossible de charger les informations de votre résidence." onReessayer={() => reessayer(...requetes)} />
       </div>
     );
   }
@@ -213,7 +213,12 @@ export default function GardienHomePage() {
       {/* ── Mes alertes ── */}
       <div className="gardien__alertes">
         <div className="gardien__alertes-header">Mes alertes récentes</div>
-        {mesNotifs.length === 0 && (
+        {erreurNotifs && (
+          <div style={{ padding: "0 22px" }}>
+            <EtatErreur message="Impossible de charger vos alertes." onReessayer={rechargerNotifs} />
+          </div>
+        )}
+        {!chargementNotifs && !erreurNotifs && mesNotifs.length === 0 && (
           <div style={{ padding: "24px 22px", color: "#3d5166", fontSize: 13 }}>
             Aucune alerte pour le moment.
           </div>
@@ -232,7 +237,7 @@ export default function GardienHomePage() {
               <IconCheck color={n.type === 'COLLECTE_CONFIRMEE' ? "#4caf50" : "#2196f3"} />
             </div>
             <div className="alerte-item__msg">{n.message}</div>
-            <div className="alerte-item__time">{n.heureEnvoi}</div>
+            <div className="alerte-item__time">{formatDateHeure(n.heureEnvoi, undefined, "Date inconnue")}</div>
           </div>
         ))}
       </div>

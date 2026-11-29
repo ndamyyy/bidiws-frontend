@@ -15,6 +15,9 @@ import { TypeCollecteIcon } from "../../../components/ui/TypeCollecteIcon/TypeCo
 import type { Arret, Role }                        from "../../../types";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./DashboardPage.css";
+import { dateDuJourISO, formatDate, formatDateHeure, FORMAT_DATE_LONGUE } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // GET /tournees n'est ouvert qu'à ces rôles côté backend
 // (TourneeController.getAll) : SYNDIC et BAILLEUR recevraient un 403.
@@ -152,14 +155,15 @@ const StatCard = ({
 
 export default function DashboardPage() {
   const { utilisateur } = useAuth();
-  const { notifications, nonLuesCount } = useNotifications();
+  const { notifications, nonLuesCount, chargement: chargementNotifs,
+    erreurChargement: erreurNotifs, recharger: rechargerNotifs } = useNotifications();
+  const notifsConnues = !chargementNotifs && !erreurNotifs;
   const peutVoirTournees = !!utilisateur && ROLES_AVEC_TOURNEES.includes(utilisateur.role);
 
-  const now  = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
 
-  const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } =
-    useTournees({ date }, { enabled: peutVoirTournees });
+  const requeteTournees = useTournees({ date }, { enabled: peutVoirTournees });
+  const { data: tournees, isLoading: isLoadingTournees, isLoadingError: isErrorTournees } = requeteTournees;
   const { data: typesCollecte } = useTypesCollecte();
   const tourneesListe = tournees ?? [];
 
@@ -183,9 +187,7 @@ export default function DashboardPage() {
   // Déjà triées de la plus récente à la plus ancienne par le backend.
   const notificationsRecentes = notifications.slice(0, 5);
 
-  const today = now.toLocaleDateString("fr-FR", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+  const today = formatDate(date, FORMAT_DATE_LONGUE);
 
   return (
     <div>
@@ -222,11 +224,18 @@ export default function DashboardPage() {
           </>
         )}
         <StatCard
-          label="Alertes non lues" value={nonLuesCount}
+          label="Alertes non lues" value={notifsConnues ? nonLuesCount : undefined}
           color="#5B6CFF" bg="rgba(91,108,255,0.12)"
           icon={<IconBell color="#5B6CFF" />} delay={0.20}
         />
       </div>
+
+      {arretsQueries.some(q => q.isLoadingError) && (
+        <EtatErreur
+          message="Certains arrêts n'ont pas pu être chargés : les totaux concernés sont masqués."
+          onReessayer={() => reessayer(...arretsQueries)}
+        />
+      )}
 
       {/* ── Progression tournées ── */}
       <div className="dashboard__tournees">
@@ -239,7 +248,7 @@ export default function DashboardPage() {
             Le suivi des tournées n'est pas encore disponible pour votre rôle.
           </div>
         ) : isErrorTournees ? (
-          <div className="dashboard__empty">Impossible de charger les tournées du jour.</div>
+          <EtatErreur message="Impossible de charger les tournées du jour." onReessayer={() => reessayer(requeteTournees)} />
         ) : tourneesListe.length === 0 ? (
           <div className="dashboard__empty">Aucune tournée programmée aujourd'hui.</div>
         ) : null}
@@ -281,7 +290,15 @@ export default function DashboardPage() {
         <div className="dashboard__activity-header">
           <h2 className="dashboard__section-title">Activité récente</h2>
         </div>
-        {notificationsRecentes.length === 0 && (
+        {erreurNotifs && (
+          <div className="dashboard__empty dashboard__empty--activity">
+            <EtatErreur message="Impossible de charger vos notifications." onReessayer={rechargerNotifs} />
+          </div>
+        )}
+        {chargementNotifs && (
+          <div className="dashboard__empty dashboard__empty--activity">Chargement des notifications…</div>
+        )}
+        {notifsConnues && notificationsRecentes.length === 0 && (
           <div className="dashboard__empty dashboard__empty--activity">Aucune notification.</div>
         )}
         {notificationsRecentes.map((n) => (
@@ -304,15 +321,16 @@ export default function DashboardPage() {
               <div className={`activity-item__msg ${n.lu ? "activity-item__msg--read" : ""}`}>
                 {n.message}
               </div>
-              {n.heureEnvoi && (
-                <div className="activity-item__time">
-                  {new Date(n.heureEnvoi).toLocaleString("fr-FR", {
-                    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-                  })}
-                </div>
-              )}
+              <div className="activity-item__time">
+                {formatDateHeure(n.heureEnvoi, { day: "numeric", month: "short" }, "Date inconnue")}
+              </div>
             </div>
-            {!n.lu && <div className="activity-item__dot" />}
+            {!n.lu && (
+              <>
+                <span className="sr-only">Non lue</span>
+                <div className="activity-item__dot" aria-hidden="true" />
+              </>
+            )}
           </div>
         ))}
       </div>

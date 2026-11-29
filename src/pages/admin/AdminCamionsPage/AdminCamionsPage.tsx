@@ -21,6 +21,8 @@ import type { ApiError, Camion } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminCamionsPage.css";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // FORMULAIRE (partagé création + édition)
@@ -254,7 +256,8 @@ export default function AdminCamionsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const confirmer = useConfirm();
-  const { data: camions, isLoading } = useCamions();
+  const requeteCamions = useCamions();
+  const { data: camions, isLoading } = requeteCamions;
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -264,16 +267,29 @@ export default function AdminCamionsPage() {
     return <LoadingSpinner />;
   }
 
+  if (requeteCamions.isLoadingError) {
+    return (
+      <div>
+        <div className="admin-camions__header">
+          <h1 className="admin-camions__title">Camions</h1>
+        </div>
+        <EtatErreur message="Impossible de charger les camions." onReessayer={() => reessayer(requeteCamions)} />
+      </div>
+    );
+  }
+
   const camionsListe = [...(camions ?? [])].sort((a, b) => b.id - a.id);
 
   const handleCreate = async (data: CamionRequest): Promise<void> => {
     await createCamion(data);
+    toast.success("Camion créé.");
     setCreateOpen(false);
     await queryClient.invalidateQueries({ queryKey: ["camions"] });
   };
 
   const handleUpdate = async (id: number, data: CamionRequest): Promise<void> => {
     await updateCamion(id, data);
+    toast.success("Camion mis à jour.");
     setEditingId(null);
     await queryClient.invalidateQueries({ queryKey: ["camions"] });
   };
@@ -289,6 +305,7 @@ export default function AdminCamionsPage() {
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverCamion(id);
+      toast.success("Camion désactivé.");
       await queryClient.invalidateQueries({ queryKey: ["camions"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -317,7 +334,7 @@ export default function AdminCamionsPage() {
 
       {/* ── Création (accordéon) ── */}
       <div className="admin-camions__create">
-        <button className="admin-camions__create-toggle" onClick={() => setCreateOpen(o => !o)}>
+        <button className="admin-camions__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
           {createOpen ? "Fermer" : "Ajouter un camion"}
         </button>
         {createOpen && (

@@ -36,6 +36,8 @@ import type {
 import { useConfirm } from "../../../hooks/useConfirm";
 import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./AdminAppareilsIotPage.css";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // LIBELLÉS
@@ -309,10 +311,13 @@ export default function AdminAppareilsIotPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data: appareils, isLoading } = useAppareilsIot();
+  const requeteAppareils = useAppareilsIot();
+  const { data: appareils, isLoading } = requeteAppareils;
   const confirmer = useConfirm();
-  const { data: camions, isLoading: isLoadingCamions } = useCamions();
-  const { data: residences, isLoading: isLoadingResidences } = useResidences();
+  const requeteCamions = useCamions();
+  const requeteResidences = useResidences();
+  const { data: camions, isLoading: isLoadingCamions } = requeteCamions;
+  const { data: residences, isLoading: isLoadingResidences } = requeteResidences;
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [importOpen, setImportOpen] = useState<boolean>(false);
@@ -325,9 +330,10 @@ export default function AdminAppareilsIotPage() {
   const [createError, setCreateError] = useState<string>("");
   const [isSubmittingCreate, setIsSubmittingCreate] = useState<boolean>(false);
 
-  const { data: conteneurs, isLoading: isLoadingConteneurs } = useConteneursByResidence(
+  const requeteConteneurs = useConteneursByResidence(
     residenceId ? Number(residenceId) : undefined
   );
+  const { data: conteneurs, isLoading: isLoadingConteneurs } = requeteConteneurs;
 
   const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
   const [reveal, setReveal] = useState<AppareilIotCreeResponse | null>(null);
@@ -335,6 +341,19 @@ export default function AdminAppareilsIotPage() {
   if (isLoading) {
     return <LoadingSpinner />;
   }
+
+  if (requeteAppareils.isLoadingError) {
+    return (
+      <div>
+        <div className="admin-appareils-iot__header">
+          <h1 className="admin-appareils-iot__title">Appareils IoT</h1>
+        </div>
+        <EtatErreur message="Impossible de charger les appareils." onReessayer={() => reessayer(requeteAppareils)} />
+      </div>
+    );
+  }
+
+  const requetesRattachement = [requeteCamions, requeteResidences, requeteConteneurs];
 
   const resetForm = (): void => {
     setIdentifiantMateriel("");
@@ -393,6 +412,7 @@ export default function AdminAppareilsIotPage() {
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverAppareilIot(id);
+      toast.success("Appareil désactivé.");
       await queryClient.invalidateQueries({ queryKey: ["appareils-iot"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -453,7 +473,7 @@ export default function AdminAppareilsIotPage() {
       {/* ── Création unitaire + import CSV, côte à côte ── */}
       <div className="admin-appareils-iot__actions-row">
         <div className="admin-appareils-iot__create">
-          <button className="admin-appareils-iot__create-toggle" onClick={() => setCreateOpen(o => !o)}>
+          <button className="admin-appareils-iot__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
             Créer un appareil
           </button>
 
@@ -461,6 +481,12 @@ export default function AdminAppareilsIotPage() {
             <div className="admin-appareils-iot__create-body">
               <form onSubmit={handleCreateSubmit}>
                 {createError && <div className="admin-appareils-iot__error">{createError}</div>}
+                {requetesRattachement.some(q => q.isLoadingError) && (
+                  <EtatErreur
+                    message="Impossible de charger les listes de rattachement."
+                    onReessayer={() => reessayer(...requetesRattachement)}
+                  />
+                )}
 
                 <div className="admin-appareils-iot__grid">
                   <Input
@@ -542,7 +568,7 @@ export default function AdminAppareilsIotPage() {
         </div>
 
         <div className="admin-appareils-iot__create">
-          <button className="admin-appareils-iot__create-toggle" onClick={() => setImportOpen(o => !o)}>
+          <button className="admin-appareils-iot__create-toggle" onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}>
             Importer un fichier CSV
           </button>
 

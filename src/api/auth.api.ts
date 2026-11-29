@@ -4,7 +4,7 @@
 // ============================================================
 
 import apiClient from "./axios";
-import { removeTokens, setTokens } from "./tokenStorage";
+import { effacerSession, setTokens } from "./tokenStorage";
 import type { AuthResponse, InscriptionResponse, LoginRequest, RegisterRequest, Utilisateur } from "../types";
 
 // ─────────────────────────────────────────
@@ -38,8 +38,7 @@ export const register = async (data: RegisterRequest): Promise<InscriptionRespon
 // ─────────────────────────────────────────
 
 export const logout = async (): Promise<void> => {
-  await removeTokens();
-  localStorage.removeItem("bidiws_user");
+  await effacerSession();
 };
 
 // ─────────────────────────────────────────

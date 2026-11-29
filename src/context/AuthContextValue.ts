@@ -14,6 +14,8 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading      : boolean;
   isInitializing : boolean;
+  // La dernière session s'est terminée sans que l'utilisateur le demande.
+  sessionExpiree : boolean;
   // Retourne l'utilisateur connecté : permet à l'appelant de vérifier
   // son rôle juste après un login réussi sans dépendre d'un re-rendu
   // (le state du contexte n'est pas encore à jour dans la closure de

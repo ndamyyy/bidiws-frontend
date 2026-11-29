@@ -26,6 +26,9 @@ import type { Residence, Arret, ApiError }  from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ResidencesPage.css";
+import { formatHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // JOURS DE LA SEMAINE (1=lundi...7=dimanche, ISO-8601 — voir la note
@@ -82,9 +85,10 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
   // Chargé uniquement une fois la section dépliée — residenceId
   // devient undefined tant que expanded est false, ce qui désactive
   // la query (même mécanisme "enabled" que le hook utilise déjà).
-  const { data: calendrier, isLoading: isLoadingCalendrier } =
-    useCalendrierCollecte(expanded ? residenceId : undefined);
-  const { data: typesCollecte, isLoading: isLoadingTypes } = useTypesCollecte();
+  const requeteCalendrier = useCalendrierCollecte(expanded ? residenceId : undefined);
+  const { data: calendrier, isLoading: isLoadingCalendrier } = requeteCalendrier;
+  const requeteTypes = useTypesCollecte();
+  const { data: typesCollecte, isLoading: isLoadingTypes } = requeteTypes;
 
   const [typeCollecteId, setTypeCollecteId] = useState<string>("");
   const [jourSemaine,    setJourSemaine]    = useState<string>("");
@@ -114,6 +118,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
         jourSemaine: Number(jourSemaine),
         heureEstimee: heureEstimee || undefined,
       });
+      toast.success("Passage ajouté au calendrier.");
       await invalidate();
       setTypeCollecteId("");
       setJourSemaine("");
@@ -139,6 +144,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverCalendrier(id);
+      toast.success("Passage désactivé.");
       await invalidate();
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -160,6 +166,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
       <button
         className="residence-calendar__toggle"
         onClick={() => setExpanded(o => !o)}
+        aria-expanded={expanded}
       >
         Calendrier de collecte
         <span className={`residence-calendar__chevron ${expanded ? "residence-calendar__chevron--open" : ""}`}>
@@ -172,7 +179,10 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
           {isLoadingCalendrier && (
             <div className="residence-calendar__empty">Chargement…</div>
           )}
-          {!isLoadingCalendrier && entreesActives.length === 0 && (
+          {requeteCalendrier.isLoadingError && (
+            <EtatErreur message="Impossible de charger le calendrier." onReessayer={() => reessayer(requeteCalendrier)} />
+          )}
+          {calendrier && entreesActives.length === 0 && (
             <div className="residence-calendar__empty">Aucun passage programmé.</div>
           )}
           {entreesActives.map(c => (
@@ -182,7 +192,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
               </span>
               <span className="residence-calendar__entry-type">{c.typeCollecteLibelle}</span>
               {c.heureEstimee && (
-                <span className="residence-calendar__entry-heure">{c.heureEstimee}</span>
+                <span className="residence-calendar__entry-heure">{formatHeure(c.heureEstimee)}</span>
               )}
               <button
                 className="residence-calendar__entry-remove"
@@ -198,8 +208,12 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
 
           <form className="residence-calendar__form" onSubmit={handleSubmit}>
             {error && <div className="residence-calendar__error">{error}</div>}
+            {requeteTypes.isLoadingError && (
+              <EtatErreur message="Impossible de charger les types de collecte." onReessayer={() => reessayer(requeteTypes)} />
+            )}
 
             <Select
+              aria-label="Type de collecte"
               placeholder="Type de collecte..."
               options={(typesCollecte ?? []).map(t => ({ value: String(t.id), label: t.libelle }))}
               value={typeCollecteId}
@@ -208,6 +222,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
             />
 
             <Select
+              aria-label="Jour de collecte"
               placeholder="Jour..."
               options={JOURS_SEMAINE.map(j => ({ value: String(j.value), label: j.label }))}
               value={jourSemaine}
@@ -216,6 +231,7 @@ const CalendrierSection = ({ residenceId }: { residenceId: number }) => {
 
             <Input
               type="time"
+              aria-label="Heure estimée (optionnel)"
               value={heureEstimee}
               onChange={(e) => setHeureEstimee(e.target.value)}
             />
@@ -239,8 +255,8 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
   const toast = useToast();
   const [expanded, setExpanded] = useState<boolean>(false);
 
-  const { data: conteneurs, isLoading: isLoadingConteneurs } =
-    useConteneursByResidence(expanded ? residenceId : undefined);
+  const requeteConteneurs = useConteneursByResidence(expanded ? residenceId : undefined);
+  const { data: conteneurs, isLoading: isLoadingConteneurs } = requeteConteneurs;
 
   const [code,          setCode]          = useState<string>("");
   const [rfidTag,       setRfidTag]       = useState<string>("");
@@ -268,6 +284,7 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
         residenceId,
         rfidTag: rfidTag.trim() || undefined,
       });
+      toast.success("Conteneur ajouté.");
       await invalidate();
       setCode("");
       setRfidTag("");
@@ -292,6 +309,7 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
     setPendingIds(prev => new Set(prev).add(id));
     try {
       await desactiverConteneur(id);
+      toast.success("Conteneur désactivé.");
       await invalidate();
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -313,6 +331,7 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
       <button
         className="residence-conteneurs__toggle"
         onClick={() => setExpanded(o => !o)}
+        aria-expanded={expanded}
       >
         Conteneurs
         <span className={`residence-conteneurs__chevron ${expanded ? "residence-conteneurs__chevron--open" : ""}`}>
@@ -325,7 +344,10 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
           {isLoadingConteneurs && (
             <div className="residence-conteneurs__empty">Chargement…</div>
           )}
-          {!isLoadingConteneurs && conteneursActifs.length === 0 && (
+          {requeteConteneurs.isLoadingError && (
+            <EtatErreur message="Impossible de charger les conteneurs." onReessayer={() => reessayer(requeteConteneurs)} />
+          )}
+          {conteneurs && conteneursActifs.length === 0 && (
             <div className="residence-conteneurs__empty">Aucun conteneur enregistré.</div>
           )}
           {conteneursActifs.map(c => (
@@ -351,6 +373,7 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
 
             <Input
               type="text"
+              aria-label="Code du conteneur"
               placeholder="Code du conteneur"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -358,6 +381,7 @@ const ConteneursSection = ({ residenceId }: { residenceId: number }) => {
 
             <Input
               type="text"
+              aria-label="Tag RFID (optionnel)"
               placeholder="Tag RFID (optionnel)"
               value={rfidTag}
               onChange={(e) => setRfidTag(e.target.value)}
@@ -425,7 +449,7 @@ const ResidenceCard = ({
       {arret?.heureCollecte && (
         <div className="residence-card__collecte">
           <IconCheck color="#4caf50" />
-          Collecté à {new Date(arret.heureCollecte).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+          Collecté à {formatHeure(arret.heureCollecte)}
         </div>
       )}
 
@@ -441,8 +465,11 @@ const ResidenceCard = ({
 
 const AjouterResidenceModal = ({ onClose }: { onClose: () => void }) => {
   const queryClient = useQueryClient();
-  const { data: villes, isLoading: isLoadingVilles } = useVilles();
-  const { data: zones,  isLoading: isLoadingZones }  = useZones();
+  const toast = useToast();
+  const requeteVilles = useVilles();
+  const requeteZones  = useZones();
+  const { data: villes, isLoading: isLoadingVilles } = requeteVilles;
+  const { data: zones,  isLoading: isLoadingZones }  = requeteZones;
 
   const [nom,            setNom]            = useState<string>("");
   const [adresse,        setAdresse]        = useState<string>("");
@@ -479,6 +506,7 @@ const AjouterResidenceModal = ({ onClose }: { onClose: () => void }) => {
         longitude: longitude ? Number(longitude) : undefined,
         rayonDetection: rayonDetection ? Number(rayonDetection) : 50,
       });
+      toast.success("Résidence créée.");
       await queryClient.invalidateQueries({ queryKey: ["residences"] });
       onClose();
     } catch (err) {
@@ -493,6 +521,12 @@ const AjouterResidenceModal = ({ onClose }: { onClose: () => void }) => {
     <Modal onClose={onClose} title="Ajouter une résidence" maxWidth={560}>
         <form onSubmit={handleSubmit}>
           {error && <div className="residence-modal__error">{error}</div>}
+          {(requeteVilles.isLoadingError || requeteZones.isLoadingError) && (
+            <EtatErreur
+              message="Impossible de charger les villes ou les zones."
+              onReessayer={() => reessayer(requeteVilles, requeteZones)}
+            />
+          )}
 
           <div className="residence-modal__grid">
             <div className="residence-modal__field--full">
@@ -593,7 +627,8 @@ const AjouterResidenceModal = ({ onClose }: { onClose: () => void }) => {
 // ─────────────────────────────────────────
 
 export default function ResidencesPage() {
-  const { data: residences, isLoading: isLoadingResidences, isError: isErrorResidences } = useResidences();
+  const requeteResidences = useResidences();
+  const { data: residences, isLoading: isLoadingResidences, isLoadingError: isErrorResidences } = requeteResidences;
   const residencesListe = residences ?? [];
   const [modalOpen, setModalOpen] = useState<boolean>(false);
 
@@ -628,9 +663,7 @@ export default function ResidencesPage() {
         <div className="residences__header">
           <h1 className="residences__title">Résidences</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement des résidences.
-        </div>
+        <EtatErreur message="Impossible de charger les résidences." onReessayer={() => reessayer(requeteResidences)} />
       </div>
     );
   }
@@ -648,6 +681,13 @@ export default function ResidencesPage() {
           Ajouter une résidence
         </button>
       </div>
+
+      {[...gardiensQueries, ...arretsQueries].some(q => q.isLoadingError) && (
+        <EtatErreur
+          message="Certaines informations (gardiens ou derniers passages) n'ont pas pu être chargées."
+          onReessayer={() => reessayer(...gardiensQueries, ...arretsQueries)}
+        />
+      )}
 
       {modalOpen && <AjouterResidenceModal onClose={() => setModalOpen(false)} />}
 

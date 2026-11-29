@@ -3,7 +3,7 @@
 // Fichier : src/components/layout/Layout/Layout.tsx
 // ============================================================
 
-import { Suspense, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import Sidebar from "../SideBar/SideBar";
@@ -45,6 +45,16 @@ export default function Layout() {
   // referme l'ancienne page — pas la nouvelle.
   const outlet = useOutlet();
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > MOBILE_BREAKPOINT);
+
+  // Échap referme le tiroir mobile.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === "Escape" && window.innerWidth <= MOBILE_BREAKPOINT) setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
 
   // Referme le tiroir au changement de page, mobile uniquement — sur
   // desktop la sidebar est un choix persistant de l'utilisateur, pas

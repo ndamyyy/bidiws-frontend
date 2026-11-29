@@ -3,17 +3,16 @@
 // Fichier : src/pages/chauffeur/ChauffeurTourneePage/ChauffeurTourneePage.tsx
 // ============================================================
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useQueryClient }              from "@tanstack/react-query";
 import axios                           from "axios";
-import { Geolocation, type CallbackID } from "@capacitor/geolocation";
+import { useSuiviGps }                from "../../../hooks/useSuiviGps";
 import { useAuth }                     from "../../../hooks/useAuth";
 import { useMaTourneeAujourdhui }      from "../../../hooks/useTournees";
 import { choisirTournee } from "../../../utils/choisirTournee";
 import { useArretsByTournee }          from "../../../hooks/useArrets";
 import { useTypesCollecte }            from "../../../hooks/useCalendrierCollecte";
 import { demarrerTournee, terminerTournee } from "../../../api/tournee.api";
-import { envoyerSignalGps }            from "../../../api/arrets.api";
 import { LoadingSpinner }              from "../../../components/ui/LoadingSpinner/LoadingSpinner";
 import { TypeCollecteIcon }            from "../../../components/ui/TypeCollecteIcon/TypeCollecteIcon";
 import { Button }                      from "../../../components/ui/Button/Button";
@@ -25,41 +24,9 @@ import type { Arret, ApiError }        from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./ChauffeurTourneePage.css";
-
-// ─────────────────────────────────────────
-// PERMISSION DE LOCALISATION
-// checkPermissions() est supporté web + natif ; requestPermissions()
-// est "Not implemented on web" (lève systématiquement côté web) — sur
-// web, ne pas appeler requestPermissions() du tout et laisser
-// watchPosition() déclencher lui-même la demande native du navigateur.
-// Retourne false uniquement quand on est sûr d'un refus explicite,
-// jamais sur une plateforme qui ne sait juste pas répondre.
-// ─────────────────────────────────────────
-
-const demanderPermissionLocalisation = async (): Promise<boolean> => {
-  try {
-    const statut = await Geolocation.checkPermissions();
-    if (statut.location === "granted") return true;
-    if (statut.location === "denied") return false;
-  } catch {
-    // Permissions API indisponible (certains navigateurs/WebViews) —
-    // on tente quand même, watchPosition() fera sa propre demande.
-    return true;
-  }
-
-  try {
-    const demande = await Geolocation.requestPermissions();
-    return demande.location === "granted";
-  } catch {
-    // "Not implemented on web" — pas un refus, juste indisponible ici.
-    return true;
-  }
-};
-
-// Throttle entre deux envois de signal GPS — évite de spammer le
-// backend à chaque callback watchPosition (peut arriver plusieurs
-// fois par seconde en haute précision).
-const INTERVALLE_ENVOI_MS = 12_000;
+import { formatHeure, heureLocale } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // Arrêts dans un état terminal (collecte confirmée ou incident) — le
 // seul dont dispose cette page pour décider "tournée terminable", le
@@ -224,16 +191,12 @@ const ArretItem = ({
           <div className="c-arret-item__addr">{arret.residenceAdresse}</div>
           {arret.heureCollecte && (
             <div className="c-arret-item__heure">
-              ✓ Validé à {new Date(arret.heureCollecte).toLocaleTimeString("fr-FR", {
-                hour: "2-digit", minute: "2-digit",
-              })}
+              ✓ Validé à {formatHeure(arret.heureCollecte)}
             </div>
           )}
           {arret.heureEstimee && !arret.heureCollecte && (
             <div style={{ fontSize: 11, color: "#6b84a3", marginTop: 4 }}>
-              Estimé à {new Date(arret.heureEstimee).toLocaleTimeString("fr-FR", {
-                hour: "2-digit", minute: "2-digit",
-              })}
+              Estimé à {formatHeure(arret.heureEstimee)}
             </div>
           )}
           {isIncident && arret.descriptionIncident && (
@@ -262,6 +225,7 @@ const ArretItem = ({
               size="sm"
               icon={<IconAlert color="currentColor" />}
               onClick={() => setIncidentOpen(v => !v)}
+              aria-expanded={incidentOpen}
               disabled={isValidating}
               title="Signaler un incident sur cet arrêt"
               aria-label="Signaler un incident sur cet arrêt"
@@ -276,6 +240,7 @@ const ArretItem = ({
           <Input
             className="c-arret-item__incident-input"
             type="text"
+            aria-label={`Description de l'incident à ${arret.residenceNom}`}
             placeholder="Décrivez brièvement l'incident…"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -320,9 +285,6 @@ export default function ChauffeurTourneePage() {
   const toast = useToast();
 
   const [gpsOn, setGpsOn] = useState<boolean>(true);
-  const [gpsError, setGpsError] = useState<string>("");
-  // true seulement après un envoi réellement accepté par le backend.
-  const [positionPartagee, setPositionPartagee] = useState<boolean>(false);
   const [pendingArretIds, setPendingArretIds] = useState<Set<number>>(new Set());
   const [isTerminating, setIsTerminating] = useState<boolean>(false);
   const [terminerError, setTerminerError] = useState<string>("");
@@ -331,109 +293,33 @@ export default function ChauffeurTourneePage() {
 
   // ── Tournée du jour du chauffeur connecté ──
   const chauffeurId = utilisateur?.id;
-  const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useMaTourneeAujourdhui(chauffeurId);
+  const requeteTournees = useMaTourneeAujourdhui(chauffeurId);
+  const { data: tournees, isLoading: isLoadingTournees } = requeteTournees;
   const confirmer = useConfirm();
   const tournee = choisirTournee(tournees);
   const { data: typesCollecte } = useTypesCollecte();
   const typeCode = typesCollecte?.find(tc => tc.id === tournee?.typeCollecteId)?.code;
 
   // ── Arrêts de cette tournée ──
-  const { data: arrets, isLoading: isLoadingArrets, isError: isErrorArrets } = useArretsByTournee(tournee?.id);
+  const requeteArrets = useArretsByTournee(tournee?.id);
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
   const arretsListe = arrets ?? [];
 
-  // ── Suivi GPS réel (Capacitor Geolocation) ──
-  // Démarre/arrête watchPosition selon le toggle, pas seulement à
-  // l'activation — un démontage de page (navigation ailleurs) doit
-  // aussi couper le suivi, sinon il continue en arrière-plan sans que
-  // rien à l'écran ne l'indique.
-  const tourneeId = tournee?.id;
+  // ── Partage de position ──
   // gpsOn n'est qu'une préférence : la position du chauffeur n'est lue et
   // envoyée que pendant une tournée en cours, jamais avant ni après.
   const tourneeEnCours = tournee?.statut === 'EN_COURS';
   const suiviActif = gpsOn && tourneeEnCours;
-  useEffect(() => {
-    if (!suiviActif || tourneeId === undefined) return;
-
-    let watchId: CallbackID | null = null;
-    let cancelled = false;
-    let dernierEnvoiAt = 0;
-
-    const demarrerSuivi = async (): Promise<void> => {
-      const autorise = await demanderPermissionLocalisation();
-      if (cancelled) return;
-
-      if (!autorise) {
-        setGpsError("Permission de localisation refusée — activez-la dans les paramètres de l'appareil pour le suivi automatique.");
-        setGpsOn(false);
-        return;
-      }
-
-      setGpsError("");
-
-      try {
-        const id = await Geolocation.watchPosition(
-          { enableHighAccuracy: true, timeout: 15000 },
-          (position, err) => {
-            if (cancelled) return;
-
-            if (err || !position) {
-              console.error("BIDIWS GPS — erreur watchPosition", err);
-              setPositionPartagee(false);
-              setGpsError("Impossible d'obtenir votre position — vérifiez que la localisation est activée.");
-              return;
-            }
-
-            const maintenant = Date.now();
-            if (maintenant - dernierEnvoiAt < INTERVALLE_ENVOI_MS) return;
-            dernierEnvoiAt = maintenant;
-
-            const { latitude, longitude, speed, accuracy } = position.coords;
-            envoyerSignalGps({
-              tourneeId,
-              latitude,
-              longitude,
-              vitesseKmh: speed != null ? speed * 3.6 : undefined,
-              precisionM: accuracy != null ? accuracy : undefined,
-              horodatage: new Date(position.timestamp).toISOString(),
-              source: "APP",
-            }).then(() => {
-              if (cancelled) return;
-              setPositionPartagee(true);
-              setGpsError("");
-            }).catch((e) => {
-              console.error("BIDIWS GPS — erreur envoi signal", e);
-              if (cancelled) return;
-              setPositionPartagee(false);
-              setGpsError("Envoi de la position impossible — nouvelle tentative au prochain relevé.");
-            });
-          }
-        );
-        if (cancelled) {
-          void Geolocation.clearWatch({ id });
-          return;
-        }
-        watchId = id;
-      } catch (e) {
-        console.error("BIDIWS GPS — erreur démarrage watchPosition", e);
-        setGpsError("Impossible de démarrer le suivi GPS sur cet appareil.");
-        setGpsOn(false);
-      }
-    };
-
-    void demarrerSuivi();
-
-    return () => {
-      cancelled = true;
-      setPositionPartagee(false);
-      if (watchId) {
-        void Geolocation.clearWatch({ id: watchId });
-      }
-    };
-  }, [suiviActif, tourneeId]);
+  const desactiverGps = useCallback(() => setGpsOn(false), []);
+  const { dernierPartage, erreur: gpsError } = useSuiviGps({
+    tourneeId: tournee?.id,
+    actif: suiviActif,
+    onBlocage: desactiverGps,
+  });
 
   const isChargement = isLoadingTournees || isLoadingArrets;
   // Une actualisation en échec garde les données déjà affichées.
-  const isErreur = (isErrorTournees && !tournees) || (isErrorArrets && !arrets);
+  const isErreur = requeteTournees.isLoadingError || requeteArrets.isLoadingError;
 
   const done     = arretsListe.filter(a => a.statut === 'COLLECTE_CONFIRMEE').length;
   const total    = arretsListe.length;
@@ -445,12 +331,12 @@ export default function ChauffeurTourneePage() {
   const tousArretsTermines = total > 0 && arretsListe.every(a => STATUTS_ARRET_TERMINAUX.includes(a.statut));
 
   const interrupteurAllume = gpsOn && !tourneeCloturee;
-  const partageEnCours = suiviActif && positionPartagee;
+  const partageEnCours = suiviActif && dernierPartage !== null;
   const descriptionSuivi =
     tourneeCloturee    ? "Arrêté — la tournée n'est plus en cours"
     : !gpsOn           ? "Désactivé — validation manuelle uniquement"
     : tourneePlanifiee ? "Démarrera avec la tournée"
-    : positionPartagee ? "Actif — position partagée"
+    : dernierPartage   ? `Actif — position partagée à ${heureLocale(dernierPartage)}`
     :                    "En attente d'une position partagée…";
 
   // ── Démarrer la tournée : appel serveur réel, puis refetch — passage
@@ -461,6 +347,7 @@ export default function ChauffeurTourneePage() {
     setIsStarting(true);
     try {
       await demarrerTournee(tournee.id);
+      toast.success("Tournée démarrée.");
       await queryClient.invalidateQueries({ queryKey: ["tournees"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -475,6 +362,7 @@ export default function ChauffeurTourneePage() {
     setPendingArretIds(prev => new Set(prev).add(arretId));
     try {
       await validerArretOffline(arretId, 'COLLECTE_CONFIRMEE');
+      toast.success("Arrêt validé.");
       await queryClient.invalidateQueries({ queryKey: ["arrets", "tournee", tournee?.id] });
     } catch (e) {
       if (e instanceof OfflineQueuedError) {
@@ -497,6 +385,7 @@ export default function ChauffeurTourneePage() {
   // localement, propre à cet arrêt plutôt qu'un état page-level). ──
   const handleSignalerIncident = async (arretId: number, description: string): Promise<void> => {
     await signalerIncidentOffline(arretId, { descriptionIncident: description });
+    toast.success("Incident signalé.");
     await queryClient.invalidateQueries({ queryKey: ["arrets", "tournee", tournee?.id] });
   };
 
@@ -514,6 +403,7 @@ export default function ChauffeurTourneePage() {
     setIsTerminating(true);
     try {
       await terminerTournee(tournee.id);
+      toast.success("Tournée terminée.");
       await queryClient.invalidateQueries({ queryKey: ["tournees"] });
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -536,10 +426,11 @@ export default function ChauffeurTourneePage() {
       <div>
         <div className="chauffeur__header">
           <h1 className="chauffeur__title">Ma tournée</h1>
-          <p className="chauffeur__subtitle" style={{ color: "var(--critical)" }}>
-            Erreur lors du chargement de la tournée.
-          </p>
         </div>
+        <EtatErreur
+          message="Impossible de charger la tournée."
+          onReessayer={() => reessayer(requeteTournees, requeteArrets)}
+        />
       </div>
     );
   }
@@ -618,6 +509,7 @@ export default function ChauffeurTourneePage() {
             <div className="chauffeur__gps-title">Suivi GPS automatique</div>
             <div
               className="chauffeur__gps-desc"
+              role="status"
               style={{ color: partageEnCours ? "var(--success)" : "#6b84a3" }}
             >
               {descriptionSuivi}
@@ -643,9 +535,15 @@ export default function ChauffeurTourneePage() {
       </div>
 
       {tourneeEnCours && gpsError && (
-        <div style={{ color: "var(--danger)", fontSize: 12, margin: "-8px 0 16px" }}>
+        <div role="alert" style={{ color: "var(--danger)", fontSize: 12, margin: "-8px 0 16px" }}>
           {gpsError}
         </div>
+      )}
+      {!tourneeCloturee && (
+        <p className="chauffeur__gps-limite">
+          Gardez cet écran ouvert : le partage s'arrête si vous le quittez, et peut
+          s'interrompre si le téléphone se verrouille ou si l'application passe en arrière-plan.
+        </p>
       )}
 
       {/* ── Progression ── */}

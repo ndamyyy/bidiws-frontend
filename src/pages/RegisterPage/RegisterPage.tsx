@@ -80,6 +80,8 @@ const AdresseField = ({
   const [focused, setFocused] = useState<boolean>(false);
   const [suggestions, setSuggestions] = useState<AdresseSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  // Service indisponible : à ne pas confondre avec "aucun résultat".
+  const [rechercheEnEchec, setRechercheEnEchec] = useState<boolean>(false);
 
   // Debounce + annulation de la requête devenue obsolète (nouvelle
   // frappe avant que la précédente n'ait répondu) — évite qu'une
@@ -94,6 +96,7 @@ const AdresseField = ({
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setIsLoading(true);
+      setRechercheEnEchec(false);
       rechercherAdresses(q, controller.signal)
         .then((resultats) => setSuggestions(resultats))
         .catch((err) => {
@@ -101,6 +104,7 @@ const AdresseField = ({
           // requête (fetch natif, pas d'annulation axios ici).
           if ((err as { name?: string }).name === "AbortError") return;
           setSuggestions([]);
+          setRechercheEnEchec(true);
         })
         .finally(() => setIsLoading(false));
     }, DEBOUNCE_ADRESSE_MS);
@@ -116,8 +120,8 @@ const AdresseField = ({
 
   if (selected) {
     return (
-      <div className="register__adresse-field">
-        <label className="ui-field__label">Votre adresse (optionnel)</label>
+      <div className="register__adresse-field" role="group" aria-label="Votre adresse (optionnel)">
+        <span className="ui-field__label">Votre adresse (optionnel)</span>
         <div className="register__adresse-selected">
           <div className="register__adresse-selected-info">
             <div className="register__adresse-selected-label">{selected.label}</div>
@@ -160,6 +164,11 @@ const AdresseField = ({
                 {a.label}
               </button>
             ))
+          ) : rechercheEnEchec ? (
+            <div className="register__adresse-introuvable" role="alert">
+              La recherche d'adresse est indisponible pour le moment. Vous
+              pouvez créer votre compte sans adresse.
+            </div>
           ) : (
             <div className="register__adresse-introuvable">
               Aucune adresse trouvée. Continuez à taper, ou vérifiez
@@ -374,7 +383,6 @@ export default function RegisterPage() {
                       type="button"
                       className="ui-field__trailing-btn"
                       onClick={() => setShowMotDePasse((v) => !v)}
-                      tabIndex={-1}
                       title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                       aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >

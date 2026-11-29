@@ -6,6 +6,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { getAllTournees, getTourneeById } from "../api/tournee.api";
 import type { Tournee } from "../types";
+import { dateDuJourISO } from "../utils/dates";
 
 // ─────────────────────────────────────────
 // LISTE DES TOURNÉES (filtrable par date / chauffeur)
@@ -54,8 +55,7 @@ export function useTournee(id: number | undefined): UseQueryResult<Tournee> {
 export function useMaTourneeAujourdhui(
   chauffeurId: number | undefined
 ): UseQueryResult<Tournee[]> {
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
 
   return useQuery({
     queryKey: ["tournees", { date, chauffeurId }],

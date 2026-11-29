@@ -71,6 +71,12 @@
   transition: color 0.3s;
 }
 
+.chauffeur__gps-limite {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: -8px 0 16px;
+}
+
 /* ─── Toggle switch ─── */
 .toggle-switch {
   width: 52px;

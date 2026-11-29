@@ -15,6 +15,10 @@ import { useToast } from "../../../hooks/useToast";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { Notification } from "../../../types";
 import "./GardienAlertsPage.css";
+import { formatDateHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
+import type { KeyboardEvent } from "react";
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -65,8 +69,19 @@ const NotifItem = ({ notif, onRead }: { notif: Notification; onRead: (id: number
   return (
     <div
       className={`g-notif-item ${!notif.lu ? "g-notif-item--unread" : ""}`}
-      onClick={() => onRead(notif.id)}
+      // Seule une notification non lue est une action : la marquer lue.
+      {...(!notif.lu && {
+        role: "button",
+        tabIndex: 0,
+        onClick: () => onRead(notif.id),
+        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          onRead(notif.id);
+        },
+      })}
     >
+      {!notif.lu && <span className="sr-only">Non lue, activer pour marquer comme lue.</span>}
       <div className="g-notif-item__icon" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
         {cfg.icon}
       </div>
@@ -77,7 +92,7 @@ const NotifItem = ({ notif, onRead }: { notif: Notification; onRead: (id: number
         </div>
         <div className="g-notif-item__message">{notif.message}</div>
         <div className="g-notif-item__footer">
-          <span>{notif.heureEnvoi}</span>
+          <span>{formatDateHeure(notif.heureEnvoi, undefined, "Date inconnue")}</span>
           <span>{notif.canal}</span>
         </div>
       </div>
@@ -94,7 +109,8 @@ const NotifItem = ({ notif, onRead }: { notif: Notification; onRead: (id: number
 type Filtre = "TOUTES" | "NON_LUES" | "LUES";
 
 export default function GardienAlertsPage() {
-  const { notifications, nonLuesCount, marquerLue, marquerToutesLues } = useNotifications();
+  const { notifications, nonLuesCount, marquerLue, marquerToutesLues,
+    chargement, erreurChargement, recharger } = useNotifications();
   const toast = useToast();
   const [filtre, setFiltre] = useState<Filtre>("TOUTES");
   const [isMarkingAll, setIsMarkingAll] = useState<boolean>(false);
@@ -131,7 +147,9 @@ export default function GardienAlertsPage() {
         <div>
           <h1 className="gardien-alerts__title">Mes alertes</h1>
           <p className="gardien-alerts__subtitle">
-            {nonLuesCount > 0 ? `${nonLuesCount} non lue${nonLuesCount > 1 ? "s" : ""}` : "Tout est lu"}
+            {chargement || erreurChargement
+              ? "Alertes indisponibles pour le moment"
+              : nonLuesCount > 0 ? `${nonLuesCount} non lue${nonLuesCount > 1 ? "s" : ""}` : "Tout est lu"}
           </p>
         </div>
         {nonLuesCount > 0 && (
@@ -153,8 +171,14 @@ export default function GardienAlertsPage() {
         onChange={setFiltre}
       />
 
+      {erreurChargement && (
+        <EtatErreur message="Impossible de charger vos alertes." onReessayer={recharger} />
+      )}
+
       {/* ── Liste ── */}
-      {notificationsFiltrees.length === 0 ? (
+      {chargement ? (
+        <LoadingSpinner />
+      ) : erreurChargement && notifications.length === 0 ? null : notificationsFiltrees.length === 0 ? (
         <div className="gardien-alerts__empty">
           {filtre === "NON_LUES"
             ? "Aucune alerte non lue."

@@ -9,7 +9,8 @@ import type {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
-import { getRefreshToken, getToken, removeTokens, setTokens } from "./tokenStorage";
+import { effacerSession, getRefreshToken, getToken, setTokens } from "./tokenStorage";
+import { signalerSessionExpiree } from "./sessionExpiree";
 import type { AuthResponse } from "../types";
 
 // ─────────────────────────────────────────
@@ -88,11 +89,22 @@ const estExpire = (jwt: string): boolean => {
   }
 };
 
+// Session définitivement perdue. Le nettoyage est attendu avant le
+// signal : sur un stockage async, une requête lancée entre-temps
+// relirait encore le token périmé.
+const terminerSessionExpiree = async (): Promise<void> => {
+  await effacerSession();
+  signalerSessionExpiree();
+};
+
 // Pour les clients hors apiClient (WebSocket), qui ne bénéficient pas
 // du renouvellement sur 401.
 export const getTokenValide = async (): Promise<string | null> => {
   const token = await getToken();
-  return token && estExpire(token) ? renouvelerSession(token) : token;
+  if (!token || !estExpire(token)) return token;
+  const nouveauToken = await renouvelerSession(token);
+  if (!nouveauToken) await terminerSessionExpiree();
+  return nouveauToken;
 };
 
 // ─────────────────────────────────────────
@@ -133,8 +145,7 @@ apiClient.interceptors.response.use(
       // Un 401 sur /auth/login ou /auth/register est un échec de
       // connexion normal (mauvais mot de passe) — géré localement par
       // LoginPage, pas une session expirée. Ne pas y appliquer le
-      // nettoyage/redirection global, sinon un mauvais mot de passe
-      // déclenche un rechargement complet de la page.
+      // nettoyage/redirection global.
       const url = error.config?.url ?? "";
       const isAuthEndpoint = url.includes("/auth/login") || url.includes("/auth/register");
       if (!isAuthEndpoint) {
@@ -151,13 +162,7 @@ apiClient.interceptors.response.use(
           }
         }
 
-        // Session perdue → on nettoie et redirige. Attendre
-        // removeTokens() avant de rediriger : sur un stockage async,
-        // rediriger avant la fin de l'écriture laisserait une fenêtre où
-        // le token périmé est encore lu par la prochaine requête.
-        await removeTokens();
-        localStorage.removeItem("bidiws_user");
-        window.location.href = "/login";
+        await terminerSessionExpiree();
       }
     }
 

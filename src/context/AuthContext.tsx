@@ -7,11 +7,14 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { login as apiLogin, logout as apiLogout, getMe } from "../api/auth.api";
 import { getToken } from "../api/tokenStorage";
+import { surSessionExpiree } from "../api/sessionExpiree";
 import { redirectByRole } from "../utils/redirectByRole";
 import type { AuthUser, LoginRequest, Utilisateur } from "../types";
 import { AuthContext, type AuthContextType } from "./AuthContextValue";
@@ -23,6 +26,10 @@ import { AuthContext, type AuthContextType } from "./AuthContextValue";
 // ─────────────────────────────────────────
 
 const MIN_SPLASH_MS = 450;
+
+// Une session perdue sur l'une de ces pages ne doit pas en chasser le
+// visiteur (inscription en cours, par exemple).
+const ROUTES_PUBLIQUES = ["/login", "/admin/login", "/register"];
 
 // ─────────────────────────────────────────
 // PROVIDER
@@ -36,7 +43,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const [sessionExpiree, setSessionExpiree] = useState<boolean>(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const queryClient = useQueryClient();
+  // Vrai tant qu'une session est censée exister. Évite d'annoncer une
+  // expiration pour un 401 anonyme, ou arrivé après une déconnexion
+  // volontaire, et ne traite qu'une fois des 401 simultanés.
+  const sessionOuverteRef = useRef<boolean>(false);
+
+  // ── Session perdue (signalée par la couche HTTP) ──
+  // Déclaré avant la revalidation : celle-ci peut déjà la signaler.
+  useEffect(() => {
+    return surSessionExpiree(() => {
+      if (!sessionOuverteRef.current) return;
+      sessionOuverteRef.current = false;
+      queryClient.clear();
+      setAuthUser(null);
+      setSessionExpiree(true);
+      if (!ROUTES_PUBLIQUES.includes(pathname)) {
+        navigate("/login", { replace: true });
+      }
+    });
+  }, [navigate, pathname, queryClient]);
 
   // ── Revalider la session au montage ──
   // Le localStorage seul ne suffit pas à savoir si le token est encore
@@ -49,6 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const revaliderSession = async (): Promise<void> => {
       const token = await getToken();
       if (!token) return;
+      sessionOuverteRef.current = true;
 
       try {
         const utilisateur = await getMe();
@@ -87,20 +117,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await apiLogin(data);
       const utilisateur = await getMe();
       localStorage.setItem("bidiws_user", JSON.stringify(utilisateur));
+      // Aucune donnée en cache ne doit passer d'un compte à l'autre.
+      queryClient.clear();
+      sessionOuverteRef.current = true;
+      setSessionExpiree(false);
       setAuthUser({ token: response.accessToken, utilisateur });
       navigate(redirectByRole[utilisateur.role]);
       return utilisateur;
     } finally {
       setIsLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   // ── Logout ──
   const logout = useCallback(async (redirectTo: string = "/login"): Promise<void> => {
+    // Avant l'effacement des jetons : un 401 tardif n'est pas une expiration.
+    sessionOuverteRef.current = false;
     await apiLogout();
+    queryClient.clear();
+    setSessionExpiree(false);
     setAuthUser(null);
     navigate(redirectTo);
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   // ── Rafraîchir l'utilisateur courant (après modification du profil) ──
   const refreshUtilisateur = useCallback(async (): Promise<void> => {
@@ -117,6 +155,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isAuthenticated: authUser !== null,
     isLoading,
     isInitializing,
+    sessionExpiree,
     login,
     logout,
     refreshUtilisateur,

@@ -13,6 +13,9 @@ import { StaggerContainer, StaggerItem } from "../../../components/ui/StaggerCon
 import type { Arret } from "../../../types";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./GardienHistoPage.css";
+import { formatDateHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -65,13 +68,7 @@ const HistoItem = ({ arret }: { arret: Arret }) => {
 
       <div className="gardien-histo-item__body">
         <div className="gardien-histo-item__date">
-          {dateAffichee
-            ? new Date(dateAffichee).toLocaleString("fr-FR", {
-                weekday: "short", day: "numeric", month: "short",
-                hour: "2-digit", minute: "2-digit",
-              })
-            : "Date inconnue"
-          }
+          {formatDateHeure(dateAffichee, { weekday: "short", day: "numeric", month: "short" }, "Date inconnue")}
         </div>
         {arret.modeDetection && (
           <div className="gardien-histo-item__mode">
@@ -93,17 +90,33 @@ export default function GardienHistoPage() {
   const { utilisateur } = useAuth();
 
   const gardienId = utilisateur?.id;
-  const { data: residencesGardien, isLoading: isLoadingResidences } = useResidencesGardien(gardienId);
+  const requeteResidences = useResidencesGardien(gardienId);
+  const { data: residencesGardien, isLoading: isLoadingResidences } = requeteResidences;
 
   const residenceLien = residencesGardien?.find(r => r.principal) ?? residencesGardien?.[0];
   const residenceId   = residenceLien?.residenceId;
 
-  const { data: arrets, isLoading: isLoadingArrets } = useArretsByResidence(residenceId);
+  const requeteArrets = useArretsByResidence(residenceId);
+  const { data: arrets, isLoading: isLoadingArrets } = requeteArrets;
 
   const isChargement = isLoadingResidences || isLoadingArrets;
 
   if (isChargement) {
     return <LoadingSpinner />;
+  }
+
+  if (requeteResidences.isLoadingError || requeteArrets.isLoadingError) {
+    return (
+      <div>
+        <div className="gardien-histo__header">
+          <h1 className="gardien-histo__title">Historique</h1>
+        </div>
+        <EtatErreur
+          message="Impossible de charger l'historique."
+          onReessayer={() => reessayer(requeteResidences, requeteArrets)}
+        />
+      </div>
+    );
   }
 
   // Le plus récent en premier — pas de champ date exploitable sur

@@ -18,6 +18,9 @@ import { validerArretOffline, OfflineQueuedError } from "../../../utils/offlineQ
 import type { Arret }                        from "../../../types";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
 import "./TourneesPage.css";
+import { dateDuJourISO, formatHeure } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -112,14 +115,14 @@ const ArretItem = ({
         {arret.heureCollecte && (
           <div className="arret-item__time">
             <IconClock color="#6b84a3" />
-            Collecté à {new Date(arret.heureCollecte).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            Collecté à {formatHeure(arret.heureCollecte)}
             {arret.modeDetection && ` · via ${arret.modeDetection.replace("_", " ")}`}
           </div>
         )}
         {arret.heureEstimee && !arret.heureCollecte && (
           <div className="arret-item__time">
             <IconClock color="#6b84a3" />
-            Estimé à {new Date(arret.heureEstimee).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            Estimé à {formatHeure(arret.heureEstimee)}
           </div>
         )}
       </div>
@@ -153,10 +156,10 @@ export default function TourneesPage() {
   const toast = useToast();
   const [pendingArretIds, setPendingArretIds] = useState<Set<number>>(new Set());
 
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
 
-  const { data: tournees, isLoading: isLoadingTournees, isError: isErrorTournees } = useTournees({ date });
+  const requeteTournees = useTournees({ date });
+  const { data: tournees, isLoading: isLoadingTournees, isLoadingError: isErrorTournees } = requeteTournees;
   const { data: typesCollecte } = useTypesCollecte();
 
   // ── Arrêts de chaque tournée, une query par tournée (useQueries, pas
@@ -176,6 +179,7 @@ export default function TourneesPage() {
     setPendingArretIds(prev => new Set(prev).add(arretId));
     try {
       await validerArretOffline(arretId, 'COLLECTE_CONFIRMEE');
+      toast.success("Arrêt validé.");
       await queryClient.invalidateQueries({ queryKey: ["arrets", "tournee"] });
     } catch (e) {
       if (e instanceof OfflineQueuedError) {
@@ -207,9 +211,7 @@ export default function TourneesPage() {
         <div className="tournees__header">
           <h1 className="tournees__title">Tournées du jour</h1>
         </div>
-        <div style={{ padding: "24px 0", color: "var(--critical)", fontSize: 13 }}>
-          Erreur lors du chargement des tournées.
-        </div>
+        <EtatErreur message="Impossible de charger les tournées." onReessayer={() => reessayer(requeteTournees)} />
       </div>
     );
   }
@@ -260,14 +262,25 @@ export default function TourneesPage() {
               </div>
               <div className="tournee-card__head-right">
                 <span style={{ fontSize: 13, color: "var(--signal)", fontWeight: 700 }}>
-                  {done}/{total} arrêts
+                  {arretsQuery?.data ? `${done}/${total} arrêts` : "Arrêts —"}
                 </span>
                 <StatutBadge statut={t.statut} />
               </div>
             </div>
 
             {/* Arrêts */}
-            {isLoadingArret && arretsListe.length === 0 ? (
+            {arretsQuery?.isLoadingError ? (
+              <div style={{ padding: "0 22px" }}>
+                <EtatErreur
+                  message="Impossible de charger les arrêts de cette tournée."
+                  onReessayer={() => reessayer(arretsQuery)}
+                />
+              </div>
+            ) : arretsQuery?.data && total === 0 ? (
+              <div style={{ padding: "16px 22px", color: "var(--text-secondary)", fontSize: 13 }}>
+                Aucun arrêt sur cette tournée.
+              </div>
+            ) : isLoadingArret && arretsListe.length === 0 ? (
               <div style={{ padding: "16px 22px", color: "var(--text-secondary)", fontSize: 13 }}>
                 Chargement des arrêts…
               </div>

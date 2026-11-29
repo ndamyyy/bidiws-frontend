@@ -22,13 +22,14 @@ import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ApiError, ChauffeurCamion } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
 import "./AdminAffectationsPage.css";
+import { dateDuJourISO, formatDate } from "../../../utils/dates";
+import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { reessayer } from "../../../utils/reessayer";
 
 // ─────────────────────────────────────────
 // DATE DU JOUR (YYYY-MM-DD)
 // ─────────────────────────────────────────
 
-const today = new Date();
-const TODAY_ISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
 // ─────────────────────────────────────────
 // PAGE PRINCIPALE
@@ -39,8 +40,10 @@ export default function AdminAffectationsPage() {
   const toast = useToast();
   const confirmer = useConfirm();
 
-  const { data: camions, isLoading: isLoadingCamions } = useCamions();
-  const { data: utilisateurs, isLoading: isLoadingUsers } = useAdminUtilisateurs();
+  const requeteCamions = useCamions();
+  const requeteUtilisateurs = useAdminUtilisateurs();
+  const { data: camions, isLoading: isLoadingCamions } = requeteCamions;
+  const { data: utilisateurs, isLoading: isLoadingUsers } = requeteUtilisateurs;
   const chauffeurs = (utilisateurs ?? []).filter(u => u.role === "CHAUFFEUR" && u.actif);
 
   const camionsListe = camions ?? [];
@@ -55,6 +58,7 @@ export default function AdminAffectationsPage() {
   });
 
   const isLoadingAffectations = affectationsQueries.some(q => q.isLoading);
+  const isErrorAffectations = affectationsQueries.some(q => q.isLoadingError);
 
   const affectationsActives: ChauffeurCamion[] = affectationsQueries
     .flatMap(q => q.data ?? [])
@@ -63,7 +67,7 @@ export default function AdminAffectationsPage() {
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [chauffeurId, setChauffeurId] = useState<string>("");
   const [camionId, setCamionId] = useState<string>("");
-  const [dateDebut, setDateDebut] = useState<string>(TODAY_ISO);
+  const [dateDebut, setDateDebut] = useState<string>(() => dateDuJourISO());
   const [createError, setCreateError] = useState<string>("");
   const [isSubmittingCreate, setIsSubmittingCreate] = useState<boolean>(false);
 
@@ -73,6 +77,20 @@ export default function AdminAffectationsPage() {
 
   if (isChargement) {
     return <LoadingSpinner />;
+  }
+
+  if (requeteCamions.isLoadingError || requeteUtilisateurs.isLoadingError) {
+    return (
+      <div>
+        <div className="admin-affectations__header">
+          <h1 className="admin-affectations__title">Affectations chauffeur-camion</h1>
+        </div>
+        <EtatErreur
+          message="Impossible de charger les camions ou les chauffeurs."
+          onReessayer={() => reessayer(requeteCamions, requeteUtilisateurs)}
+        />
+      </div>
+    );
   }
 
   const invalidateAll = async (): Promise<void> => {
@@ -97,8 +115,9 @@ export default function AdminAffectationsPage() {
       });
       setChauffeurId("");
       setCamionId("");
-      setDateDebut(TODAY_ISO);
+      setDateDebut(dateDuJourISO());
       setCreateOpen(false);
+      toast.success("Chauffeur affecté au camion.");
       await invalidateAll();
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -119,6 +138,7 @@ export default function AdminAffectationsPage() {
     setPendingKeys(prev => new Set(prev).add(key));
     try {
       await terminerAffectation(a.chauffeurId, a.camionId);
+      toast.success("Affectation terminée.");
       await invalidateAll();
     } catch (err) {
       const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
@@ -140,14 +160,16 @@ export default function AdminAffectationsPage() {
         <div>
           <h1 className="admin-affectations__title">Affectations chauffeur-camion</h1>
           <p className="admin-affectations__subtitle">
-            {affectationsActives.length} affectation{affectationsActives.length > 1 ? "s" : ""} active{affectationsActives.length > 1 ? "s" : ""}
+            {isLoadingAffectations || isErrorAffectations
+              ? "Nombre d'affectations indisponible"
+              : `${affectationsActives.length} affectation${affectationsActives.length > 1 ? "s" : ""} active${affectationsActives.length > 1 ? "s" : ""}`}
           </p>
         </div>
       </div>
 
       {/* ── Création (accordéon) ── */}
       <div className="admin-affectations__create">
-        <button className="admin-affectations__create-toggle" onClick={() => setCreateOpen(o => !o)}>
+        <button className="admin-affectations__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
           {createOpen ? "Fermer" : "Affecter un chauffeur"}
         </button>
 
@@ -195,10 +217,17 @@ export default function AdminAffectationsPage() {
         )}
       </div>
 
+      {isErrorAffectations && (
+        <EtatErreur
+          message="Certaines affectations n'ont pas pu être chargées : la liste peut être incomplète."
+          onReessayer={() => reessayer(...affectationsQueries)}
+        />
+      )}
+
       {/* ── Liste ── */}
       {isLoadingAffectations ? (
         <LoadingSpinner />
-      ) : affectationsActives.length === 0 ? (
+      ) : isErrorAffectations && affectationsActives.length === 0 ? null : affectationsActives.length === 0 ? (
         <div className="admin-affectations__list-empty">Aucune affectation active.</div>
       ) : (
         <div className="admin-affectations__list">
@@ -210,7 +239,7 @@ export default function AdminAffectationsPage() {
                   <div className="admin-affectation-row__names">
                     {a.chauffeurPrenom} {a.chauffeurNom} <span className="admin-affectation-row__arrow">→</span> {a.camionImmatriculation}
                   </div>
-                  <div className="admin-affectation-row__meta">Depuis le {a.dateDebut}</div>
+                  <div className="admin-affectation-row__meta">Depuis le {formatDate(a.dateDebut, undefined, "(date inconnue)")}</div>
                 </div>
                 <button
                   className="admin-affectation-row__action"

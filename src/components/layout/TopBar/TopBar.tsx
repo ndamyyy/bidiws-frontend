@@ -11,6 +11,7 @@ import type { Theme } from "../../../context/ThemeContextValue";
 import { Role } from "../../../types";
 
 import  "./TopBar.css";
+import { dateDuJourISO, formatDate, FORMAT_DATE_LONGUE } from "../../../utils/dates";
 
 // ─────────────────────────────────────────
 // ICÔNES THÈME
@@ -117,12 +118,7 @@ export default function TopBar({
     : undefined;
 
   // Format date
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day    : "numeric",
-    month  : "long",
-    year   : "numeric",
-  });
+  const today = formatDate(dateDuJourISO(), FORMAT_DATE_LONGUE);
 
   return (
     <header className="topbar">
