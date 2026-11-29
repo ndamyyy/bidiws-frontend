@@ -1,0 +1,73 @@
+/* ============================================================
+   BIDIWS — Toast
+   Fichier : src/components/ui/Toast/Toast.css
+   ============================================================ */
+
+.ui-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 40px));
+}
+
+.ui-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--overlay-10);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.ui-toast--success { border-left-color: var(--success); }
+.ui-toast--error   { border-left-color: var(--danger); }
+.ui-toast--info    { border-left-color: var(--info); }
+
+.ui-toast__icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ui-toast--success .ui-toast__icon { color: var(--success); }
+.ui-toast--error   .ui-toast__icon { color: var(--danger); }
+.ui-toast--info    .ui-toast__icon { color: var(--info); }
+
+.ui-toast__message {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.ui-toast__close {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.ui-toast__close:hover {
+  color: var(--text-primary);
+}
+
+@media (max-width: 480px) {
+  .ui-toast-container {
+    /* Juste au-dessus de la place d'ActionBar : un toast ne doit couvrir
+       ni l'action principale, ni l'information dominante en haut. */
+    top: auto;
+    bottom: calc(var(--ds-control-lg) + var(--ds-space-6) + env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
+    max-width: none;
+  }
+}

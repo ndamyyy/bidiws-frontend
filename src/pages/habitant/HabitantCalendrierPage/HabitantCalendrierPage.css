@@ -1,0 +1,24 @@
+/* ============================================================
+   BIDIWS — HabitantCalendrierPage
+   Fichier : src/pages/habitant/HabitantCalendrierPage/HabitantCalendrierPage.css
+   ============================================================ */
+
+.calendrier {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.calendrier__collecte {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-1);
+  font-size: var(--ds-text-md);
+}
+
+.calendrier__note {
+  margin: var(--ds-space-4) 0 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}

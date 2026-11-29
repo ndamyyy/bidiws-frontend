@@ -1,0 +1,24 @@
+/* ============================================================
+   BIDIWS — AdminSignalementsPage
+   Fichier : src/pages/admin/AdminSignalementsPage/AdminSignalementsPage.css
+   ============================================================ */
+
+/* Une seule ligne dans le tableau : le texte complet est dans le détail. */
+.signalements__extrait {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.signalements__description {
+  margin: 0;
+  line-height: var(--ds-leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.signalements__photo {
+  max-width: 100%;
+  border-radius: var(--ds-radius-md);
+}

@@ -1,0 +1,31 @@
+/* ============================================================
+   BIDIWS — LoadingState
+   Fichier : src/components/ui/LoadingState/LoadingState.css
+   ============================================================ */
+
+.ui-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-3);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+}
+
+.ui-loading--page {
+  flex-direction: column;
+  width: 100%;
+  min-height: 300px;
+  padding: var(--ds-space-7);
+}
+
+.ui-loading--section {
+  flex-direction: column;
+  padding: var(--ds-space-5) var(--ds-space-4);
+}
+
+.ui-loading--inline {
+  display: inline-flex;
+  gap: var(--ds-space-2);
+}

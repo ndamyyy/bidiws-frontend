@@ -1,0 +1,73 @@
+/* ============================================================
+   BIDIWS — HabitantHomePage
+   Fichier : src/pages/habitant/HabitantHomePage/HabitantHomePage.css
+   Écran grand public : de l'air, un gros repère de jour, pas de grille.
+   ============================================================ */
+
+.accueil {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.accueil__consigne {
+  margin: 0;
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+}
+
+.accueil__prochaine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-6);
+}
+
+.accueil__repere {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  letter-spacing: normal;
+  color: var(--ds-text-secondary);
+}
+
+.accueil__jour {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-bold);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+}
+
+.accueil__types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accueil__type {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  font-size: var(--ds-text-lg);
+  color: var(--ds-text);
+}
+
+.accueil__heure {
+  display: block;
+  font-size: var(--ds-text-md);
+  color: var(--ds-text-secondary);
+}
+
+.accueil__source {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-muted);
+}

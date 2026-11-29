@@ -1,0 +1,23 @@
+/* ============================================================
+   BIDIWS — ActionBar
+   Fichier : src/components/ui/ActionBar/ActionBar.css
+   ============================================================ */
+
+.ui-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-5);
+  padding: var(--ds-space-3) 0 max(var(--ds-space-3), env(safe-area-inset-bottom));
+  background: var(--ds-bg);
+  border-top: 1px solid var(--ds-border);
+}
+
+.ui-action-bar__error {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-danger-text);
+}

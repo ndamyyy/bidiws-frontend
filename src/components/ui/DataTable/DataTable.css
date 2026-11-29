@@ -1,0 +1,117 @@
+/* ============================================================
+   BIDIWS — DataTable
+   Fichier : src/components/ui/DataTable/DataTable.css
+   Pas d'overflow sur le conteneur : un ActionMenu doit pouvoir en sortir.
+   ============================================================ */
+
+.ui-table-wrap {
+  container-type: inline-size;
+}
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text);
+}
+
+.ui-table th {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 2px solid var(--ds-border);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-bold);
+  text-align: left;
+  color: var(--ds-text-secondary);
+}
+
+.ui-table td {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-border);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.ui-table__title {
+  font-weight: var(--ds-weight-semibold);
+}
+
+.ui-table__label {
+  display: none;
+}
+
+.ui-table td.ui-table__actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.ui-table__actions-inner {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+@media (hover: hover) {
+  .ui-table tbody tr:hover {
+    background: var(--ds-surface-hover);
+  }
+}
+
+/* ─── Conteneur étroit : lignes empilées ─── */
+@container (max-width: 719px) {
+  .ui-table,
+  .ui-table tbody {
+    display: block;
+  }
+
+  .ui-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ui-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ds-space-3);
+    padding: var(--ds-space-3) 0;
+    border-bottom: 1px solid var(--ds-border);
+  }
+
+  .ui-table td {
+    display: flex;
+    gap: var(--ds-space-3);
+    grid-column: 1 / -1;
+    padding: 2px 0;
+    border: none;
+  }
+
+  .ui-table td.ui-table__title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: var(--ds-text-md);
+  }
+
+  .ui-table td.ui-table__actions {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    align-items: flex-start;
+  }
+
+  .ui-table__label {
+    display: block;
+    flex: 0 0 96px;
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-semibold);
+    color: var(--ds-text-muted);
+  }
+
+  .ui-table__value {
+    flex: 1;
+    min-width: 0;
+  }
+}

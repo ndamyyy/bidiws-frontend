@@ -1,0 +1,9 @@
+.centre-notifications {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.centre-notifications__filtres {
+  margin-bottom: var(--ds-space-4);
+}

@@ -1,0 +1,60 @@
+/* ============================================================
+   BIDIWS — Badge
+   Fichier : src/components/ui/Badge/Badge.css
+   ============================================================ */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: 2px var(--ds-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-full);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ui-badge--success {
+  background: var(--ds-success-bg);
+  border-color: var(--ds-success-border);
+  color: var(--ds-success-text);
+}
+.ui-badge--danger {
+  background: var(--ds-danger-bg);
+  border-color: var(--ds-danger-border);
+  color: var(--ds-danger-text);
+}
+.ui-badge--info {
+  background: var(--ds-info-bg);
+  border-color: var(--ds-info-border);
+  color: var(--ds-info-text);
+}
+.ui-badge--warning {
+  background: var(--ds-warning-bg);
+  border-color: var(--ds-warning-border);
+  color: var(--ds-warning-text);
+}
+.ui-badge--neutral {
+  background: var(--ds-neutral-bg);
+  border-color: var(--ds-neutral-border);
+  color: var(--ds-neutral-text);
+}
+
+.ui-badge__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.ui-badge__dot--pulse {
+  animation: ui-badge-pulse 1.4s infinite;
+}
+
+@keyframes ui-badge-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}

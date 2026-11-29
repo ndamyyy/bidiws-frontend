@@ -1,0 +1,19 @@
+/* ============================================================
+   BIDIWS — ResidencesPage
+   Fichier : src/pages/syndic/ResidencesPage/ResidencesPage.css
+   ============================================================ */
+
+.residences__ajout {
+  margin-top: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-border);
+}
+
+.residences__sous-titre {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  color: var(--ds-text);
+}

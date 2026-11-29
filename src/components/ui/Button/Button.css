@@ -1,0 +1,148 @@
+/* ============================================================
+   BIDIWS — Button
+   Fichier : src/components/ui/Button/Button.css
+   Usage des variantes et tailles : voir Button.tsx.
+   ============================================================ */
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-control-md);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-md);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-bold);
+  line-height: var(--ds-leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast), border-color var(--ds-duration-fast),
+    color var(--ds-duration-fast);
+}
+
+.ui-btn:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+.ui-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-btn--loading:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+/* ─── Tailles ─── */
+.ui-btn--sm {
+  min-height: var(--ds-control-sm);
+  padding: var(--ds-space-1) var(--ds-space-3);
+}
+
+.ui-btn--lg {
+  min-height: var(--ds-control-lg);
+  padding: var(--ds-space-3) var(--ds-space-5);
+  font-size: var(--ds-text-md);
+}
+
+/* Au doigt, aucune taille ne descend sous la cible tactile. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .ui-btn--sm {
+    min-height: var(--ds-touch-target);
+  }
+}
+
+/* Sans texte : un carré à la hauteur du contrôle. */
+.ui-btn--icon-only {
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.ui-btn--icon-only.ui-btn--sm { min-width: var(--ds-control-sm); }
+.ui-btn--icon-only.ui-btn--md { min-width: var(--ds-control-md); }
+.ui-btn--icon-only.ui-btn--lg { min-width: var(--ds-control-lg); }
+
+@media (pointer: coarse), (max-width: 767.98px) {
+  .ui-btn--icon-only.ui-btn--sm { min-width: var(--ds-touch-target); }
+}
+
+.ui-btn--full {
+  width: 100%;
+  white-space: normal;
+}
+
+/* ─── Variantes ───
+   Le survol n'est appliqué qu'avec un pointeur qui survole : au doigt,
+   il resterait « collé » après le tap. */
+.ui-btn--primary {
+  background: var(--ds-action-bg);
+  color: var(--ds-on-action);
+}
+.ui-btn--primary:active:not(:disabled) {
+  background: var(--ds-action-bg-active);
+}
+
+.ui-btn--secondary {
+  background: var(--ds-surface);
+  border-color: var(--ds-border-control);
+  color: var(--ds-text);
+}
+
+.ui-btn--ghost {
+  background: transparent;
+  color: var(--ds-text);
+}
+
+.ui-btn--icon {
+  background: transparent;
+  border-color: var(--ds-border);
+  color: var(--ds-text-secondary);
+}
+
+.ui-btn--secondary:active:not(:disabled),
+.ui-btn--ghost:active:not(:disabled),
+.ui-btn--icon:active:not(:disabled) {
+  background: var(--ds-surface-active);
+}
+
+.ui-btn--danger {
+  background: var(--ds-danger-bg);
+  border-color: var(--ds-danger-border);
+  color: var(--ds-danger-text);
+}
+.ui-btn--danger:active:not(:disabled) {
+  border-color: var(--ds-danger-text);
+}
+
+@media (hover: hover) {
+  .ui-btn--primary:hover:not(:disabled):not(:active) {
+    background: var(--ds-action-bg-hover);
+  }
+  .ui-btn--secondary:hover:not(:disabled):not(:active),
+  .ui-btn--ghost:hover:not(:disabled):not(:active),
+  .ui-btn--icon:hover:not(:disabled):not(:active) {
+    background: var(--ds-surface-hover);
+    color: var(--ds-text);
+  }
+  .ui-btn--danger:hover:not(:disabled):not(:active) {
+    border-color: var(--ds-danger-text);
+  }
+}
+
+.ui-btn__icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Sélecteur à deux classes pour l'emporter sur .ui-spinner quel que
+   soit l'ordre des CSS : l'indicateur prend la couleur du texte. */
+.ui-spinner.ui-btn__spinner {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}

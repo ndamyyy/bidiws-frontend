@@ -1,0 +1,11 @@
+/* ============================================================
+   BIDIWS — ConfirmDialog
+   Fichier : src/components/ui/ConfirmDialog/ConfirmDialog.css
+   ============================================================ */
+
+.ui-confirm__message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}

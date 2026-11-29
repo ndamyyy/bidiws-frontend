@@ -1,0 +1,38 @@
+/* ============================================================
+   BIDIWS — Input
+   Fichier : src/components/ui/Input/Input.css
+   Libellé, erreur et apparence du contrôle : FormField.css.
+   Ici, seul le slot à droite du champ.
+   ============================================================ */
+
+.ui-field__control {
+  position: relative;
+  display: flex;
+}
+
+.ui-input--with-trailing {
+  padding-right: 48px;
+}
+
+.ui-field__trailing {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+}
+
+/* Bouton générique dans le slot (ex. afficher/masquer le mot de passe) —
+   dénominateur commun de .login__field-toggle / .register__field-toggle. */
+.ui-field__trailing-btn {
+  background: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--ds-radius-sm);
+  cursor: pointer;
+}

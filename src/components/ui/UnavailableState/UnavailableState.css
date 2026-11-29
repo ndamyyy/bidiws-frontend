@@ -1,0 +1,20 @@
+.ui-unavailable {
+  margin: var(--ds-space-3) 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px dashed var(--ds-border-control);
+  border-radius: var(--ds-radius-md);
+}
+
+.ui-unavailable__title {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-bold);
+  color: var(--ds-text);
+}
+
+.ui-unavailable__reason {
+  margin: var(--ds-space-1) 0 0;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text-secondary);
+}

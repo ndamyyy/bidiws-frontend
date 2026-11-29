@@ -1,0 +1,137 @@
+/* ============================================================
+   BIDIWS — ChauffeurTourneePage
+   Fichier : src/pages/chauffeur/ChauffeurTourneePage/ChauffeurTourneePage.css
+   Disposition seulement. Une seule surface en relief : l'arrêt courant.
+   ============================================================ */
+
+.tournee {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ─── Arrêt courant ─── */
+.tournee-courant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-5) var(--ds-space-4);
+  background: var(--ds-surface);
+  border: 2px solid var(--ds-brand-text);
+  border-radius: var(--ds-radius-lg);
+}
+
+.tournee-courant__repere {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-secondary);
+}
+
+.tournee-courant__nom {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+
+.tournee-courant__detail {
+  margin: 0;
+  font-size: var(--ds-text-md);
+  color: var(--ds-text-secondary);
+}
+
+.tournee-courant__etat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text);
+}
+
+/* L'incident est à distance de « Valider », en bas de l'écran. */
+.tournee-courant > .ui-btn {
+  margin-top: var(--ds-space-3);
+}
+
+.tournee-courant__incident {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-3);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-border);
+}
+
+.tournee-courant__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-3);
+}
+
+.tournee-courant__erreur,
+.tournee-gps__erreur {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-danger-text);
+}
+
+/* ─── Progression ─── */
+.tournee__progression {
+  margin-top: var(--ds-space-5);
+}
+
+/* ─── Partage de position : secondaire, sans carte ─── */
+.tournee-gps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-5);
+  padding: var(--ds-space-3) 0;
+  border-top: 1px solid var(--ds-border);
+}
+
+.tournee-gps__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+
+.tournee-gps__titre,
+.tournee__titre-section {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  color: var(--ds-text);
+}
+
+.tournee-gps__etat {
+  margin: 2px 0 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
+
+.tournee-gps__limite {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text-muted);
+}
+
+.tournee__liste {
+  margin-top: var(--ds-space-5);
+}
+
+.tournee__titre-section {
+  margin-bottom: var(--ds-space-3);
+}

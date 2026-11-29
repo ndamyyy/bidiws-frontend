@@ -1,0 +1,9 @@
+/* ============================================================
+   BIDIWS — Select
+   Fichier : src/components/ui/Select/Select.css
+   Libellé, erreur et apparence du contrôle : FormField.css.
+   ============================================================ */
+
+.ui-select {
+  cursor: pointer;
+}

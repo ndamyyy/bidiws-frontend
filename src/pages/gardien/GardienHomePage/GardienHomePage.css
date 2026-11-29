@@ -1,0 +1,41 @@
+/* ============================================================
+   BIDIWS — GardienHomePage
+   Fichier : src/pages/gardien/GardienHomePage/GardienHomePage.css
+   Disposition seulement : un état dominant, puis des listes.
+   ============================================================ */
+
+.gardien {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.gardien__consigne {
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-tight);
+}
+
+.gardien__tournee {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
+
+.gardien__section {
+  margin-top: var(--ds-space-6);
+}
+
+.gardien__titre-section {
+  margin: 0 0 var(--ds-space-3);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  color: var(--ds-text);
+}
+
+.gardien__vide {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}

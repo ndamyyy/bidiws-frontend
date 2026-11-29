@@ -1,0 +1,111 @@
+/* ============================================================
+   BIDIWS — Design system : primitives
+   Fichier : src/styles/tokens/primitives.css
+
+   Niveau 1 : la palette brute et les échelles. Les composants
+   n'utilisent PAS les couleurs --ds-palette-* directement : ils
+   passent par les rôles de semantic.css, qui changent avec le thème.
+   Les échelles (espacements, rayons, typo…) s'utilisent telles quelles.
+
+   Préfixe --ds- : les anciens jetons de styles/index.css (--signal,
+   --radius-md…) restent en place le temps de la migration.
+   ============================================================ */
+
+:root {
+  /* ── Palette : marque ── */
+  --ds-palette-green-300: #66FFA6;
+  --ds-palette-green-400: #39FF8C;
+  --ds-palette-green-500: #2ECC71;
+  --ds-palette-green-600: #28B864;
+  --ds-palette-green-700: #23A458;
+  --ds-palette-green-800: #137A3F;
+  --ds-palette-green-900: #116932;
+
+  /* ── Palette : états ── */
+  --ds-palette-green-soft: #5CD68A;
+  --ds-palette-amber-300:  #FFC04D;
+  --ds-palette-amber-800:  #854A00;
+  --ds-palette-red-300:    #FF7A7A;
+  --ds-palette-red-700:    #B42318;
+  --ds-palette-blue-300:   #6CB8FF;
+  --ds-palette-blue-700:   #1553C0;
+
+  /* ── Palette : neutres clairs ── */
+  --ds-palette-white:     #FFFFFF;
+  --ds-palette-gray-50:   #F7F8FA;
+  --ds-palette-gray-100:  #EEF1F6;
+  --ds-palette-gray-200:  #E4E8F0;
+  --ds-palette-gray-300:  #D3D9E4;
+  --ds-palette-gray-500:  #7D8798;
+  --ds-palette-gray-600:  #5D6679;
+  --ds-palette-gray-700:  #475467;
+  --ds-palette-gray-900:  #101828;
+
+  /* ── Palette : neutres sombres ── */
+  --ds-palette-navy-950:  #070B14;
+  --ds-palette-navy-850:  #121A2E;
+  --ds-palette-navy-800:  #16203A;
+  --ds-palette-navy-750:  #1C2A4A;
+  --ds-palette-navy-700:  #2C3A5A;
+  --ds-palette-navy-500:  #62749E;
+  --ds-palette-navy-300:  #8493B8;
+  --ds-palette-navy-200:  #A7B2C9;
+  --ds-palette-navy-50:   #EDF2FB;
+
+  /* ── Espacements (grille de 4) ── */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 64px;
+
+  /* ── Rayons ── */
+  --ds-radius-sm: 6px;      /* badges rectangulaires, petits éléments */
+  --ds-radius-md: 10px;     /* boutons, champs */
+  --ds-radius-lg: 16px;     /* cartes, fenêtres */
+  --ds-radius-full: 9999px; /* pastilles */
+
+  /* ── Typographie ── */
+  --ds-font-ui: "DM Sans", system-ui, sans-serif;
+  --ds-font-brand: "Syne", sans-serif; /* marque uniquement */
+  --ds-text-xs: 0.75rem;   /* 12px : minimum absolu */
+  --ds-text-sm: 0.875rem;  /* 14px : texte secondaire, labels */
+  --ds-text-md: 1rem;      /* 16px : corps, saisie (évite le zoom iOS) */
+  --ds-text-lg: 1.25rem;   /* 20px : titre de section */
+  --ds-text-xl: 1.5rem;    /* 24px : titre de page mobile */
+  --ds-text-2xl: 2rem;     /* 32px : titre de page, chiffre clé */
+  --ds-leading-tight: 1.25;
+  --ds-leading-normal: 1.5;
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+
+  /* ── Hauteurs de contrôle ── */
+  --ds-control-sm: 36px;     /* dense, pointeur précis seulement */
+  --ds-control-md: 44px;     /* défaut */
+  --ds-control-lg: 56px;     /* action de terrain */
+  --ds-touch-target: 44px;   /* minimum au doigt */
+
+  /* ── Mouvement ── */
+  --ds-duration-fast: 150ms;
+
+  /* ── Points de rupture ──
+     Une variable CSS est INTERDITE dans une media query : ces jetons
+     documentent les valeurs à écrire, mobile d'abord :
+       @media (min-width: 768px) { … }
+     Pour « en dessous de md » : (max-width: 767.98px).
+     Même liste en TypeScript : src/styles/breakpoints.ts
+     (un test vérifie qu'elles restent identiques). */
+  --ds-bp-sm: 480px;
+  --ds-bp-md: 768px;
+  --ds-bp-lg: 1024px;
+  --ds-bp-xl: 1280px;
+
+  /* ── Focus ── */
+  --ds-focus-width: 2px;
+  --ds-focus-offset: 2px;
+}

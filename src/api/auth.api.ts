@@ -3,47 +3,50 @@
 // Fichier : src/api/auth.api.ts
 // ============================================================
 
-import apiClient, { removeToken, setToken } from "./axios";
-import type { AuthResponse, LoginRequest, RegisterRequest } from "../types";
+import apiClient from "./axios";
+import { effacerSession, setTokens } from "./tokenStorage";
+import type { AuthResponse, InscriptionResponse, LoginRequest, RegisterRequest, Utilisateur } from "../types";
 
 // ─────────────────────────────────────────
 // LOGIN
-// POST /api/auth/login
+// POST /auth/login
 // ─────────────────────────────────────────
 
 export const login = async (data: LoginRequest): Promise<AuthResponse> => {
   const response = await apiClient.post<AuthResponse>("/auth/login", data);
-  setToken(response.data.token);
+  await setTokens(response.data.accessToken, response.data.refreshToken);
   return response.data;
 };
 
 // ─────────────────────────────────────────
 // REGISTER
-// POST /api/auth/register
+// POST /auth/register
+// Ne connecte pas automatiquement — pas de token renvoyé. Le
+// rattachement à une résidence (si une adresse est fournie) est
+// désormais fait par le backend lui-même, atomiquement avec la
+// création du compte — voir InscriptionResponse.
 // ─────────────────────────────────────────
 
-export const register = async (data: RegisterRequest): Promise<AuthResponse> => {
-  const response = await apiClient.post<AuthResponse>("/auth/register", data);
-  setToken(response.data.token);
+export const register = async (data: RegisterRequest): Promise<InscriptionResponse> => {
+  const response = await apiClient.post<InscriptionResponse>("/auth/register", data);
   return response.data;
 };
 
 // ─────────────────────────────────────────
 // LOGOUT
-// Côté frontend uniquement — on nettoie le localStorage
+// Côté frontend uniquement — on nettoie le stockage local
 // ─────────────────────────────────────────
 
-export const logout = (): void => {
-  removeToken();
-  localStorage.removeItem("bidiws_user");
+export const logout = async (): Promise<void> => {
+  await effacerSession();
 };
 
 // ─────────────────────────────────────────
 // ME — Récupérer l'utilisateur connecté
-// GET /api/auth/me
+// GET /utilisateurs/moi
 // ─────────────────────────────────────────
 
-export const getMe = async (): Promise<AuthResponse["utilisateur"]> => {
-  const response = await apiClient.get<AuthResponse["utilisateur"]>("/auth/me");
+export const getMe = async (): Promise<Utilisateur> => {
+  const response = await apiClient.get<Utilisateur>("/utilisateurs/moi");
   return response.data;
 };

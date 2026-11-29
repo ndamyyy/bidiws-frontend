@@ -1,0 +1,15 @@
+/* ============================================================
+   BIDIWS — Design system : focus visible
+   Fichier : src/styles/tokens/focus.css
+
+   Un seul indicateur pour toute l'application, au clavier. La classe
+   doublée donne une spécificité de deux classes : elle l'emporte sur
+   les anciens « outline: none » posés sur une seule classe (dont
+   l'interrupteur GPS, qui n'avait aucun focus visible).
+   Ne jamais écrire « outline: none » dans un nouveau composant.
+   ============================================================ */
+
+:focus-visible:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}

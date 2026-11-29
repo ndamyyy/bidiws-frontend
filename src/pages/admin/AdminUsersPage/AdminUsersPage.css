@@ -1,0 +1,20 @@
+/* ============================================================
+   BIDIWS — AdminUsersPage
+   Fichier : src/pages/admin/AdminUsersPage/AdminUsersPage.css
+   ============================================================ */
+
+.utilisateurs__email {
+  overflow-wrap: anywhere;
+}
+
+/* Mot de passe à recopier : chasse fixe, sélectionnable d'un clic. */
+.utilisateurs__secret {
+  display: block;
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--ds-text-md);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

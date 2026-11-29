@@ -1,0 +1,21 @@
+/* ============================================================
+   BIDIWS — ChauffeurGpsPage (« Trajet »)
+   Fichier : src/pages/chauffeur/ChauffeurGpsPage/ChauffeurGpsPage.css
+   ============================================================ */
+
+.trajet {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.trajet__prochain {
+  font-weight: var(--ds-weight-bold);
+  color: var(--ds-brand-text);
+}
+
+.trajet__note {
+  margin: var(--ds-space-4) 0 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
