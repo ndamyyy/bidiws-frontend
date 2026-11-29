@@ -311,6 +311,16 @@
   margin-bottom: 12px;
 }
 
+.login__info {
+  background: color-mix(in srgb, var(--alert) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--alert) 30%, transparent);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
 .login__submit {
   width: 100%;
   padding: 12px;

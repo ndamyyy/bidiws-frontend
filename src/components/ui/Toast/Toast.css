@@ -62,10 +62,12 @@
 
 @media (max-width: 480px) {
   .ui-toast-container {
+    /* Juste au-dessus de la place d'ActionBar : un toast ne doit couvrir
+       ni l'action principale, ni l'information dominante en haut. */
     top: auto;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
+    bottom: calc(var(--ds-control-lg) + var(--ds-space-6) + env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
     max-width: none;
   }
 }

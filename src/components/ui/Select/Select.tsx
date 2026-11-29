@@ -3,16 +3,13 @@
 // Fichier : src/components/ui/Select/Select.tsx
 // ============================================================
 //
-// Même niveau visuel qu'Input : partout dans le projet, .xxx__select
-// et .xxx__input partagent littéralement la même règle CSS (ex.
-// .admin-tournees__input, .admin-tournees__select { ... }) — les deux
-// composants restent séparés (comme Input/Select le sont ailleurs)
-// mais s'appuient sur les mêmes classes .ui-field/.ui-field__label/
-// .ui-field__error (dupliquées dans Select.css, voir plus bas) pour
-// ne pas dépendre d'Input.css au chargement.
+// Liste déroulante native (la meilleure sur mobile). Même habillage
+// qu'Input, via FormField. Label optionnel : sans lui, passer un
+// aria-label.
 
-import { forwardRef, useId } from "react";
+import { forwardRef } from "react";
 import type { SelectHTMLAttributes } from "react";
+import { FormField } from "../FormField/FormField";
 import "./Select.css";
 
 export interface SelectOption {
@@ -22,7 +19,9 @@ export interface SelectOption {
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
-  /** Message d'erreur — bascule aussi la bordure en --critical. */
+  /** Ce qu'il faut savoir avant de choisir. */
+  hint?: string;
+  /** Message d'erreur : marque le champ invalide et s'y relie. */
   error?: string;
   options: SelectOption[];
   /** Option grisée en tête, ex. "Sélectionner..." — reprend le
@@ -33,23 +32,25 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, options, placeholder, id, className = "", ...rest }, ref) => {
-    const generatedId = useId();
-    const selectId = id ?? generatedId;
-
-    return (
-      <div className="ui-field">
-        {label && (
-          <label className="ui-field__label" htmlFor={selectId}>
-            {label}
-          </label>
-        )}
+  (
+    { label, hint, error, options, placeholder, id, className = "", ...rest },
+    ref
+  ) => (
+    <FormField
+      label={label}
+      hint={hint}
+      error={error}
+      id={id}
+      describedBy={rest["aria-describedby"]}
+    >
+      {(control) => (
         <select
-          ref={ref}
-          id={selectId}
-          className={`ui-select ${error ? "ui-select--error" : ""} ${className}`}
-          aria-invalid={error ? true : undefined}
           {...rest}
+          ref={ref}
+          id={control.id}
+          aria-describedby={control["aria-describedby"]}
+          aria-invalid={control["aria-invalid"] ?? rest["aria-invalid"]}
+          className={["ui-control ui-select", error ? "ui-select--error" : "", className].filter(Boolean).join(" ")}
         >
           {placeholder && <option value="">{placeholder}</option>}
           {options.map((o) => (
@@ -58,10 +59,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        {error && <div className="ui-field__error">{error}</div>}
-      </div>
-    );
-  }
+      )}
+    </FormField>
+  )
 );
 
 Select.displayName = "Select";

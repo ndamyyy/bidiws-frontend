@@ -1,0 +1,73 @@
+/* ============================================================
+   BIDIWS — FormField
+   Fichier : src/components/ui/FormField/FormField.css
+   Habillage partagé par Input et Select.
+   ============================================================ */
+
+.ui-field {
+  --ui-field-gap: var(--ds-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-field-gap);
+}
+
+.ui-field__label {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+}
+
+.ui-field__required {
+  color: var(--ds-danger-text);
+}
+
+.ui-field__hint {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text-secondary);
+}
+
+.ui-field__error {
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-danger-text);
+}
+
+/* Vide, la région d'annonce reste dans l'arbre d'accessibilité
+   (display: none l'en retirerait) sans ajouter d'espace. */
+.ui-field > [aria-live]:empty {
+  margin-top: calc(-1 * var(--ui-field-gap));
+}
+
+/* ─── Contrôles ───
+   16px : en dessous, iOS zoome à la prise de focus. */
+.ui-control {
+  width: 100%;
+  min-height: var(--ds-control-md);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  background: var(--ds-field-bg);
+  border: 1px solid var(--ds-border-control);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-text);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-md);
+  transition: border-color var(--ds-duration-fast);
+}
+
+.ui-control::placeholder {
+  color: var(--ds-text-muted);
+}
+
+.ui-control:focus {
+  border-color: var(--ds-focus-ring);
+}
+
+.ui-control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-control[aria-invalid="true"] {
+  border-color: var(--ds-danger-text);
+}

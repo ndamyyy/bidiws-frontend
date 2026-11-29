@@ -11,6 +11,7 @@ import type { Theme } from "../../../context/ThemeContextValue";
 import { Role } from "../../../types";
 
 import  "./TopBar.css";
+import { dateDuJourISO, formatDate, FORMAT_DATE_LONGUE } from "../../../utils/dates";
 
 // ─────────────────────────────────────────
 // ICÔNES THÈME
@@ -62,23 +63,12 @@ const THEME_LABEL: Record<Theme, string> = {
 };
 
 // ─────────────────────────────────────────
-// TITRE PAR ROUTE
+// TITRE
 // ─────────────────────────────────────────
 
-const pageTitles: Record<string, { title: string; subtitle: string }> = {
-  "/syndic/dashboard":     { title: "Tableau de bord",  subtitle: "Vue globale des collectes" },
-  "/syndic/tournees":      { title: "Tournées",          subtitle: "Suivi des tournées du jour" },
-  "/syndic/residences":    { title: "Résidences",        subtitle: "Gestion des résidences" },
-  "/syndic/notifications": { title: "Notifications",     subtitle: "Alertes et messages" },
-  "/gardien/home":         { title: "Ma résidence",      subtitle: "Statut de la collecte" },
-  "/gardien/alertes":      { title: "Mes alertes",       subtitle: "Notifications de collecte" },
-  "/gardien/historique":   { title: "Historique",        subtitle: "Passages précédents" },
-  "/chauffeur/tournee":    { title: "Ma tournée",        subtitle: "Arrêts à valider" },
-  "/chauffeur/gps":        { title: "GPS",               subtitle: "Trajet de la tournée" },
-  "/habitant/home":        { title: "Accueil",           subtitle: "Prochaine collecte" },
-  "/admin/dashboard":      { title: "Administration",    subtitle: "Gestion globale" },
-  "/admin/users":          { title: "Utilisateurs",      subtitle: "Gestion des comptes" },
-};
+// Les écrans portent leur propre titre (PageHeader) : la barre ne le
+// répète pas. Seules les routes ci-dessous n'en ont pas.
+const ROUTES_SANS_EN_TETE = new Set(["/profil"]);
 
 // ─────────────────────────────────────────
 // ROUTE NOTIFICATIONS PAR RÔLE
@@ -108,21 +98,12 @@ export default function TopBar({
   const { utilisateur }                = useAuth();
   const { theme, themeResolu, setTheme } = useTheme();
 
-  const page     = pageTitles[location.pathname];
-  const title    = page?.title    ?? "BIDIWS";
-  const subtitle = page?.subtitle ?? "";
-
   const notifRoute = utilisateur
     ? notifRouteByRole[utilisateur.role]
     : undefined;
 
   // Format date
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day    : "numeric",
-    month  : "long",
-    year   : "numeric",
-  });
+  const today = formatDate(dateDuJourISO(), FORMAT_DATE_LONGUE);
 
   return (
     <header className="topbar">
@@ -138,9 +119,9 @@ export default function TopBar({
       </button>
 
       {/* ── Titre ── */}
+      {/* Le conteneur reste, vide ou non : il tient la mise en page. */}
       <div className="topbar__titles">
-        <div className="topbar__title">{title}</div>
-        {subtitle && <div className="topbar__subtitle">{subtitle}</div>}
+        {ROUTES_SANS_EN_TETE.has(location.pathname) && <div className="topbar__title">BIDIWS</div>}
       </div>
 
       {/* ── Droite ── */}

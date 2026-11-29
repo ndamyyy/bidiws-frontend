@@ -1,0 +1,63 @@
+/* ============================================================
+   BIDIWS — StatusPanel
+   Fichier : src/components/ui/StatusPanel/StatusPanel.css
+   ============================================================ */
+
+.ui-status {
+  --ui-status-accent: var(--ds-neutral-text);
+  --ui-status-bg: var(--ds-surface);
+  padding: var(--ds-space-5) var(--ds-space-4);
+  background: var(--ui-status-bg);
+  border: 1px solid var(--ds-border);
+  border-left: 6px solid var(--ui-status-accent);
+  border-radius: var(--ds-radius-lg);
+}
+
+.ui-status--success { --ui-status-accent: var(--ds-success-text); --ui-status-bg: var(--ds-success-bg); }
+.ui-status--warning { --ui-status-accent: var(--ds-warning-text); --ui-status-bg: var(--ds-warning-bg); }
+.ui-status--danger  { --ui-status-accent: var(--ds-danger-text);  --ui-status-bg: var(--ds-danger-bg); }
+.ui-status--info    { --ui-status-accent: var(--ds-info-text);    --ui-status-bg: var(--ds-info-bg); }
+
+.ui-status__kicker {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-secondary);
+}
+
+.ui-status__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+
+.ui-status__icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--ui-status-accent);
+}
+
+.ui-status__title {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+
+.ui-status__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-3);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text);
+}
+
+.ui-status__body p {
+  margin: 0;
+}

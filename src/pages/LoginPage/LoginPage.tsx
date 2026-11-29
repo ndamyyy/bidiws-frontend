@@ -65,7 +65,7 @@ const IconEyeOff = ({ color }: { color: string }) => (
 // ─────────────────────────────────────────
 
 export default function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, sessionExpiree } = useAuth();
   const navigate = useNavigate();
 
   const [email,           setEmail]           = useState<string>("");
@@ -192,7 +192,6 @@ export default function LoginPage() {
                   type="button"
                   className="ui-field__trailing-btn"
                   onClick={() => setShowMotDePasse((v) => !v)}
-                  tabIndex={-1}
                   title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                 >
@@ -202,8 +201,15 @@ export default function LoginPage() {
             />
           </div>
 
+          {/* ── Session expirée (remplacée par l'erreur de saisie) ── */}
+          {sessionExpiree && !error && (
+            <div className="login__info" role="status">
+              Votre session a expiré. Reconnectez-vous pour continuer.
+            </div>
+          )}
+
           {/* ── Erreur ── */}
-          {error && <div className="login__error">{error}</div>}
+          {error && <div className="login__error" role="alert">{error}</div>}
 
           {/* ── Submit ── */}
           <button

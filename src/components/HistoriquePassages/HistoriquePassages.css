@@ -1,0 +1,11 @@
+.historique {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.historique__note {
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
