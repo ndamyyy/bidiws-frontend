@@ -5,7 +5,8 @@ import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import ChauffeurTourneePage from "./ChauffeurTourneePage";
 import { rendreEcran } from "../../../test/rendreEcran";
 import { echec, ok, simulerBackend, type Reponse } from "../../../test/backend";
-import { readQueue } from "../../../utils/offlineQueue";
+import { fileDuCompteActif } from "../../../utils/offlineQueue";
+import { ouvrirSession } from "../../../test/session";
 import type { Arret, StatutArret, StatutTournee, Tournee } from "../../../types";
 
 const gps = vi.hoisted(() => ({
@@ -139,13 +140,14 @@ describe("validation d'un arrêt", () => {
     const coupure = (config: InternalAxiosRequestConfig): Reponse => {
       throw new AxiosError("Network Error", "ERR_NETWORK", config);
     };
+    await ouvrirSession(3);
     monde("EN_COURS", [arret(10, 1, "Résidence A")], { "PATCH /arrets/10/statut": coupure });
     ouvrir();
 
     await userEvent.click(await bouton("Valider cet arrêt : Résidence A"));
 
     await screen.findByRole("heading", { name: "Actions en attente d'envoi" });
-    expect(readQueue().map((a) => a.type)).toEqual(["validerArret"]);
+    expect(fileDuCompteActif().map((a) => a.type)).toEqual(["validerArret"]);
     expect(toasts()).toContain("info : Pas de réseau — sera renvoyé automatiquement.");
     expect(toasts()).not.toContain("success");
     const liste = screen.getByRole("list", { name: "Arrêts de la tournée" });

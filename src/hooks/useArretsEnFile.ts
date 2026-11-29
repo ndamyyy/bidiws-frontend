@@ -8,11 +8,11 @@
 // comme « validé » un arrêt que le serveur n'a pas encore reçu.
 
 import { useMemo, useSyncExternalStore } from "react";
-import { readQueue, subscribeQueueChange } from "../utils/offlineQueue";
+import { fileDuCompteActif, subscribeQueueChange } from "../utils/offlineQueue";
 
 // useSyncExternalStore exige un instantané comparable : une chaîne.
 const instantane = (): string =>
-  readQueue()
+  fileDuCompteActif()
     .flatMap((a) => (a.type === "validerArret" || a.type === "signalerIncident" ? [a.args.arretId] : []))
     .join(",");
 

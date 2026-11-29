@@ -18,6 +18,7 @@ import { surSessionExpiree } from "../api/sessionExpiree";
 import { redirectByRole } from "../utils/redirectByRole";
 import type { AuthUser, LoginRequest, Utilisateur } from "../types";
 import { AuthContext, type AuthContextType } from "./AuthContextValue";
+import { definirCompteActif } from "../utils/compteActif";
 
 // ─────────────────────────────────────────
 // DURÉE MINIMALE DU SPLASH
@@ -52,6 +53,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // volontaire, et ne traite qu'une fois des 401 simultanés.
   const sessionOuverteRef = useRef<boolean>(false);
 
+  // La file hors-ligne est informée en même temps que React, pas par un
+  // effet : ceux des composants enfants passeraient avant.
+  const changerDeCompte = useCallback((session: AuthUser | null): void => {
+    definirCompteActif(session?.utilisateur ?? null);
+    setAuthUser(session);
+  }, []);
+
   // ── Session perdue (signalée par la couche HTTP) ──
   // Déclaré avant la revalidation : celle-ci peut déjà la signaler.
   useEffect(() => {
@@ -59,13 +67,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!sessionOuverteRef.current) return;
       sessionOuverteRef.current = false;
       queryClient.clear();
-      setAuthUser(null);
+      changerDeCompte(null);
       setSessionExpiree(true);
       if (!ROUTES_PUBLIQUES.includes(pathname)) {
         navigate("/login", { replace: true });
       }
     });
-  }, [navigate, pathname, queryClient]);
+  }, [changerDeCompte, navigate, pathname, queryClient]);
 
   // ── Revalider la session au montage ──
   // Le localStorage seul ne suffit pas à savoir si le token est encore
@@ -85,7 +93,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (cancelled) return;
         localStorage.setItem("bidiws_user", JSON.stringify(utilisateur));
         // Relu après getMe() : le token a pu être renouvelé entre-temps.
-        setAuthUser({ token: (await getToken()) ?? token, utilisateur });
+        const tokenCourant = (await getToken()) ?? token;
+        // La session a pu se fermer pendant les attentes ci-dessus.
+        if (cancelled || !sessionOuverteRef.current) return;
+        changerDeCompte({ token: tokenCourant, utilisateur });
       } catch {
         // Les jetons ne sont pas effacés ici : l'intercepteur le fait
         // quand la session est réellement perdue. Un backend injoignable
@@ -105,7 +116,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       cancelled = true;
       clearTimeout(timeoutId);
     };
-  }, []);
+  }, [changerDeCompte]);
 
   // ── Login ──
   // Retourne l'utilisateur connecté (voir AuthContextType.login) —
@@ -121,18 +132,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       queryClient.clear();
       sessionOuverteRef.current = true;
       setSessionExpiree(false);
-      setAuthUser({ token: response.accessToken, utilisateur });
+      changerDeCompte({ token: response.accessToken, utilisateur });
       navigate(redirectByRole[utilisateur.role]);
       return utilisateur;
     } finally {
       setIsLoading(false);
     }
-  }, [navigate, queryClient]);
+  }, [changerDeCompte, navigate, queryClient]);
 
   // ── Logout ──
   const logout = useCallback(async (redirectTo: string = "/login"): Promise<void> => {
     // Avant l'effacement des jetons : un 401 tardif n'est pas une expiration.
     sessionOuverteRef.current = false;
+    // Dès maintenant : un rejeu en cours ne doit plus rien envoyer.
+    definirCompteActif(null);
     await apiLogout();
     queryClient.clear();
     setSessionExpiree(false);
@@ -145,9 +158,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const token = await getToken();
     if (!token) return;
     const utilisateur = await getMe();
+    if (!sessionOuverteRef.current) return;
     localStorage.setItem("bidiws_user", JSON.stringify(utilisateur));
-    setAuthUser({ token, utilisateur });
-  }, []);
+    changerDeCompte({ token, utilisateur });
+  }, [changerDeCompte]);
 
   const value: AuthContextType = {
     authUser,

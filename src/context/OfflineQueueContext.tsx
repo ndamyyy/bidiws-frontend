@@ -3,45 +3,55 @@
 // Fichier : src/context/OfflineQueueContext.tsx
 // Reflète en état React la file persistée dans offlineQueue.ts (les
 // wrappers *Offline y écrivent directement, hors de tout composant) et
-// déclenche le rejeu automatique au retour en ligne. Même structure
-// (contexte + provider + hook dédié) que NotificationContext.
+// déclenche le rejeu automatique au retour en ligne ou à la connexion
+// d'un compte. Tout ce qui est exposé concerne le seul compte connecté.
+// Même structure (contexte + provider + hook dédié) que
+// NotificationContext.
 // ============================================================
 
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { useToast } from "../hooks/useToast";
-import { getToken } from "../api/tokenStorage";
-import { readQueue, replayQueue, subscribeQueueChange } from "../utils/offlineQueue";
+import { compteActif } from "../utils/compteActif";
+import {
+  fileDuCompteActif, isolerActionsSansAuteur, rejeuEnCours, replayQueue, subscribeQueueChange,
+} from "../utils/offlineQueue";
 import { OfflineQueueContext, type OfflineQueueContextType } from "./OfflineQueueContextValue";
 
 interface OfflineQueueProviderProps {
   children: ReactNode;
 }
 
+const nombreEnAttente = (): number => fileDuCompteActif().length;
+const idDuCompteActif = (): number | null => compteActif()?.utilisateurId ?? null;
+
 export function OfflineQueueProvider({ children }: OfflineQueueProviderProps) {
   const isOnline = useOnlineStatus();
   const toast = useToast();
-  const [pendingCount, setPendingCount] = useState<number>(() => readQueue().length);
-  const [isReplaying, setIsReplaying] = useState<boolean>(false);
+  // La file est écrite en dehors de React, et le compte publié par
+  // AuthContext : les deux préviennent les mêmes abonnés.
+  const pendingCount = useSyncExternalStore(subscribeQueueChange, nombreEnAttente);
+  const isReplaying = useSyncExternalStore(subscribeQueueChange, rejeuEnCours);
+  const compteId = useSyncExternalStore(subscribeQueueChange, idDuCompteActif);
 
-  // ── Reflète la file (écrite par les wrappers *Offline, en dehors de
-  // ce composant) dès qu'elle change — mise en file ou rejeu. ──
   useEffect(() => {
-    return subscribeQueueChange(() => setPendingCount(readQueue().length));
+    const ecartees = isolerActionsSansAuteur();
+    if (ecartees > 0) {
+      toast.error(
+        ecartees > 1
+          ? `${ecartees} anciennes actions en attente n'ont pas été envoyées : leur auteur est inconnu. Vérifiez qu'elles ont bien été faites.`
+          : "1 ancienne action en attente n'a pas été envoyée : son auteur est inconnu. Vérifiez qu'elle a bien été faite."
+      );
+    }
+    // Au montage seulement : `toast` change à chaque rendu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Rejoue la file dans l'ordre. Pas de rejeu si déconnecté
-  // entre-temps (token absent — voir removeToken() dans axios.ts sur
-  // un 401 : c'est le signal fiable de session invalidée). ──
-  const runReplay = useCallback(async (): Promise<void> => {
-    if (isReplaying || readQueue().length === 0) return;
-
-    const token = await getToken();
-    if (!token) return;
-
-    setIsReplaying(true);
-    try {
-      const result = await replayQueue();
+  useEffect(() => {
+    if (!isOnline || compteId === null) return;
+    void replayQueue().then((result) => {
+      // Le bilan ne concerne que le compte dont la file a été rejouée.
+      if (result.utilisateurId !== idDuCompteActif()) return;
       if (result.succeeded > 0) {
         toast.success(
           result.succeeded > 1
@@ -56,16 +66,10 @@ export function OfflineQueueProvider({ children }: OfflineQueueProviderProps) {
             : "1 action en attente a échoué et a été abandonnée."
         );
       }
-    } finally {
-      setIsReplaying(false);
-    }
+    });
+    // Déclenché par le réseau et le compte, pas par l'identité de `toast`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReplaying]);
-
-  useEffect(() => {
-    if (isOnline) void runReplay();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline]);
+  }, [isOnline, compteId]);
 
   const value: OfflineQueueContextType = { isOnline, pendingCount, isReplaying };
 

@@ -5,6 +5,7 @@
 
 import apiClient from "./axios";
 import type { Arret, ArretConteneur, ArretRequest, StatutArret, SignalGpsRequest } from "../types";
+import type { OptionsEnvoi } from "./compteAttendu";
 
 // ─────────────────────────────────────────
 // ARRÊTS D'UNE TOURNÉE
@@ -69,12 +70,13 @@ export const getConteneursByArret = async (id: number): Promise<ArretConteneur[]
 
 export const validerArret = async (
   id: number,
-  statut: StatutArret
+  statut: StatutArret,
+  options?: OptionsEnvoi
 ): Promise<Arret> => {
   const response = await apiClient.patch<Arret>(
     `/arrets/${id}/statut`,
     null,
-    { params: { statut } }
+    { ...options, params: { statut } }
   );
   return response.data;
 };
@@ -91,9 +93,10 @@ export interface IncidentRequest {
 
 export const signalerIncident = async (
   id: number,
-  data: IncidentRequest
+  data: IncidentRequest,
+  options?: OptionsEnvoi
 ): Promise<Arret> => {
-  const response = await apiClient.patch<Arret>(`/arrets/${id}/incident`, data);
+  const response = await apiClient.patch<Arret>(`/arrets/${id}/incident`, data, options);
   return response.data;
 };
 
