@@ -3,54 +3,80 @@
 // Fichier : src/components/ui/Button/Button.tsx
 // ============================================================
 //
-// Dénominateur commun extrait de l'existant (.login__submit,
-// .btn-valider-chauffeur, .btn-demarrer-chauffeur, .admin-*__submit,
-// .admin-*__cancel, .sidebar__logout, .admin-camion-row__action--
-// desactiver…) plutôt qu'une API inventée : dégradé --signal-gradient
-// pour l'action principale, fond overlay neutre pour le secondaire,
-// contour teinté --danger pour le destructeur, spinner intégré pour
-// l'état de chargement — tous des motifs déjà répétés tels quels
-// partout dans l'app.
+// ── RÈGLE : UNE ACTION PRIMAIRE PAR ZONE ──
+// Une « zone » est ce que l'œil traite d'un bloc : l'en-tête d'une page,
+// une fenêtre, un formulaire, une carte ou une ligne de liste. Chacune
+// a AU PLUS un bouton `primary` : l'action que l'utilisateur est venu
+// faire. Deux primaires côte à côte ne désignent plus rien. Si deux
+// actions semblent aussi importantes, l'une est `secondary`, ou la zone
+// doit être découpée.
 //
-// Les classes .btn / .btn--primary du design system (styles/index.css)
-// existent déjà mais ne sont utilisées nulle part (vérifié) — pas
-// reprises ici pour éviter d'hériter d'un style jamais éprouvé en
-// conditions réelles ; Button a sa propre feuille, alignée sur ce qui
-// est effectivement à l'écran aujourd'hui.
+// ── Quelle variante ? ──
+//   primary   : l'action qui fait avancer la tâche (Valider, Démarrer,
+//               Créer, Envoyer, Enregistrer).
+//   secondary : action utile mais pas principale, y compris « Annuler »
+//               et « Réessayer ».
+//   ghost     : action discrète ou répétée dans une liste, ou lien
+//               d'action (Modifier, Fermer, Voir le détail).
+//   danger    : action destructive ou irréversible UNIQUEMENT
+//               (Désactiver, Supprimer, Retirer). Jamais pour attirer
+//               l'attention ; signaler un problème n'est pas destructif.
+//               Toujours séparée de la primaire et confirmée (useConfirm).
+//   icon      : bouton sans texte, à l'icône universelle (fermer, menu,
+//               thème). Préférer <IconButton>, qui impose un libellé.
+//               Si l'icône peut prêter à confusion, écrire le texte.
 //
-// ── Convention d'usage (audité et unifié sur tout le projet) ──
-// Une seule variante par type d'action, partout, pas au cas par cas :
-//   - primary   : l'action qui valide/confirme/soumet (Valider, Envoyer
-//                 le signalement, Créer, Démarrer/Terminer la tournée).
-//   - secondary : action auxiliaire ou d'annulation (Annuler, Réessayer,
-//                 Importer une photo).
-//   - danger    : action réellement destructive (Retirer une photo
-//                 déjà sélectionnée) OU un point d'entrée vers un
-//                 signalement/incident (Signaler un problème/incident) —
-//                 pas la confirmation à l'intérieur de ce formulaire,
-//                 qui reste primary comme toute soumission.
-// Dans un groupe annuler/confirmer, Annuler est toujours en premier
-// (donc à gauche, sauf conteneur en row-reverse) et l'action de
-// confirmation en second (à droite) — jamais l'inverse.
+// ── Quelle taille ? ──
+//   sm (36px) : tableaux et listes denses, au pointeur. Au doigt et
+//               sous 768px, elle passe à 44px.
+//   md (44px) : taille par défaut, formulaires et fenêtres.
+//   lg (56px) : l'action principale d'un écran de terrain (chauffeur,
+//               gardien, habitant), visée d'une seule main.
+//
+// ── Ordre dans un groupe annuler / confirmer ──
+// Annuler d'abord (à gauche), la confirmation ensuite (à droite).
+//
+// type="button" par défaut : un bouton ne soumet un formulaire que si
+// on le demande avec type="submit".
 
 import { forwardRef } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Spinner } from "../Spinner/Spinner";
 import "./Button.css";
 
-export type ButtonVariant = "primary" | "secondary" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "icon";
+/** Variantes qui portent un texte visible. */
+export type TextButtonVariant = Exclude<ButtonVariant, "icon">;
 export type ButtonSize = "sm" | "md" | "lg";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
+export interface ButtonBaseProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> {
   size?: ButtonSize;
-  /** Affiche un spinner à la place du contenu et désactive le bouton. */
+  /** Remplace l'icône par un indicateur, désactive le bouton (pas de
+   * double envoi) et pose aria-busy. Le libellé reste en place. */
   loading?: boolean;
-  /** Icône avant le texte (ex. <IconCheck/>) — masquée pendant loading. */
-  icon?: ReactNode;
   fullWidth?: boolean;
-  children?: ReactNode;
 }
+
+type ButtonWithText = ButtonBaseProps & {
+  variant?: TextButtonVariant;
+  /** Icône avant le texte, décorative. */
+  icon?: ReactNode;
+  children: Exclude<ReactNode, null | undefined>;
+  /** À n'utiliser que pour préciser un texte ambigu ; il doit alors
+   * contenir le texte visible (commande vocale). */
+  "aria-label"?: string;
+};
+
+// Sans texte, le nom accessible et l'icône sont obligatoires.
+type ButtonIconOnly = ButtonBaseProps & {
+  variant?: ButtonVariant;
+  icon: ReactNode;
+  children?: never;
+  "aria-label": string;
+};
+
+export type ButtonProps = ButtonWithText | ButtonIconOnly;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -61,34 +87,39 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       icon,
       fullWidth = false,
       disabled,
+      type = "button",
       className = "",
       children,
       ...rest
     },
     ref
   ) => {
+    const sansTexte = children === undefined || children === null || children === false || children === "";
     const classes = [
       "ui-btn",
       `ui-btn--${variant}`,
       `ui-btn--${size}`,
+      sansTexte ? "ui-btn--icon-only" : "",
       fullWidth ? "ui-btn--full" : "",
+      loading ? "ui-btn--loading" : "",
       className,
     ].filter(Boolean).join(" ");
 
     return (
       <button
+        {...rest}
         ref={ref}
+        type={type}
         className={classes}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        {...rest}
       >
         {loading ? (
-          <Spinner size="sm" className="ui-btn__spinner" />
+          <Spinner size="sm" decorative className="ui-btn__spinner" />
         ) : (
-          icon && <span className="ui-btn__icon">{icon}</span>
+          icon && <span className="ui-btn__icon" aria-hidden="true">{icon}</span>
         )}
-        {children && <span className="ui-btn__label">{children}</span>}
+        {!sansTexte && <span className="ui-btn__label">{children}</span>}
       </button>
     );
   }

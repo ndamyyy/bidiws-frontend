@@ -3,27 +3,17 @@
 // Fichier : src/components/ui/EtatErreur/EtatErreur.tsx
 // ============================================================
 //
-// Échec de chargement. À afficher à la place des données, jamais à côté
-// d'une liste vide ou d'un compteur à zéro : "rien à afficher" et "on
-// n'a pas pu savoir" doivent rester distincts.
+// Ancien nom d'ErrorState, conservé pour les écrans qui l'utilisent
+// encore. Dans tout nouveau code ou écran migré : <ErrorState>.
 
-import { Button } from "../Button/Button";
-import "./EtatErreur.css";
+import { ErrorState } from "../ErrorState/ErrorState";
 
 interface EtatErreurProps {
   message: string;
   onReessayer?: () => void;
 }
 
+/** @deprecated Utiliser ErrorState. */
 export function EtatErreur({ message, onReessayer }: EtatErreurProps) {
-  return (
-    <div className="ui-etat-erreur" role="alert">
-      <span className="ui-etat-erreur__message">{message}</span>
-      {onReessayer && (
-        <Button type="button" variant="secondary" size="sm" onClick={onReessayer}>
-          Réessayer
-        </Button>
-      )}
-    </div>
-  );
+  return <ErrorState message={message} onRetry={onReessayer} />;
 }

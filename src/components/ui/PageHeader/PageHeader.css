@@ -1,0 +1,50 @@
+/* ============================================================
+   BIDIWS — PageHeader
+   Fichier : src/components/ui/PageHeader/PageHeader.css
+   ============================================================ */
+
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  margin-bottom: var(--ds-space-5);
+}
+
+.ui-page-header__text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Police d'interface : Syne, plus large, fait passer les titres à la
+   ligne sur mobile. */
+.ui-page-header__title {
+  margin: 0;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+
+.ui-page-header__subtitle {
+  margin: var(--ds-space-1) 0 0;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text-secondary);
+}
+
+.ui-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+@media (min-width: 768px) {
+  .ui-page-header__title {
+    font-size: var(--ds-text-2xl);
+  }
+}

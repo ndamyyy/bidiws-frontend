@@ -7,6 +7,8 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       environmentOptions: { jsdom: { url: "http://localhost/" } },
+      // Les CSS sont ignorés par défaut ; les jetons, eux, sont testés.
+      css: { include: [/src[\\/]styles[\\/]/] },
       include: ["src/**/*.test.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
       // À l'ouest de Greenwich : une date seule lue en UTC y reculerait
