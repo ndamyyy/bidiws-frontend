@@ -10,7 +10,7 @@
 // galerie/fichier plutôt que deux boutons séparés.
 // ============================================================
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { uploadPhoto } from "../../api/uploads.api";
 import { createSignalementOffline, OfflineQueuedError } from "../../utils/offlineQueue";
@@ -37,6 +37,8 @@ export default function SignalementForm({
   residenceId?: number;
   onClose     : () => void;
 }) {
+  const descriptionId = useId();
+  const photoLabelId = useId();
   const [type, setType] = useState<TypeSignalement | "">("");
   const [description, setDescription] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -151,7 +153,7 @@ export default function SignalementForm({
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            {error && <div className="signalement-modal__error">{error}</div>}
+            {error && <div className="signalement-modal__error" role="alert">{error}</div>}
 
             <Select
               label="Type de problème"
@@ -162,8 +164,9 @@ export default function SignalementForm({
             />
 
             <div className="signalement-modal__field">
-              <label className="signalement-modal__label">Description (optionnel)</label>
+              <label className="signalement-modal__label" htmlFor={descriptionId}>Description (optionnel)</label>
               <textarea
+                id={descriptionId}
                 className="signalement-modal__textarea"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -172,8 +175,8 @@ export default function SignalementForm({
               />
             </div>
 
-            <div className="signalement-modal__field">
-              <label className="signalement-modal__label">Photo (optionnel)</label>
+            <div className="signalement-modal__field" role="group" aria-labelledby={photoLabelId}>
+              <span className="signalement-modal__label" id={photoLabelId}>Photo (optionnel)</span>
 
               <input
                 ref={photoInputRef}

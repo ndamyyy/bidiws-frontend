@@ -6,38 +6,40 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 600;
+  gap: var(--ds-space-1);
+  padding: 2px var(--ds-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-full);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ui-badge--success {
-  background: var(--success-dim-15);
-  border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
-  color: var(--success);
+  background: var(--ds-success-bg);
+  border-color: var(--ds-success-border);
+  color: var(--ds-success-text);
 }
 .ui-badge--danger {
-  background: var(--danger-dim-15);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  color: var(--danger);
+  background: var(--ds-danger-bg);
+  border-color: var(--ds-danger-border);
+  color: var(--ds-danger-text);
 }
 .ui-badge--info {
-  background: color-mix(in srgb, var(--info) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--info) 25%, transparent);
-  color: var(--info);
+  background: var(--ds-info-bg);
+  border-color: var(--ds-info-border);
+  color: var(--ds-info-text);
 }
 .ui-badge--warning {
-  background: rgba(255, 176, 32, 0.1);
-  border: 1px solid rgba(255, 176, 32, 0.25);
-  color: var(--alert);
+  background: var(--ds-warning-bg);
+  border-color: var(--ds-warning-border);
+  color: var(--ds-warning-text);
 }
 .ui-badge--neutral {
-  background: color-mix(in srgb, var(--neutral) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--neutral) 25%, transparent);
-  color: var(--neutral);
+  background: var(--ds-neutral-bg);
+  border-color: var(--ds-neutral-border);
+  color: var(--ds-neutral-text);
 }
 
 .ui-badge__dot {

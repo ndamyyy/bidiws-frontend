@@ -1,0 +1,10 @@
+.ui-last-checked {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-muted);
+}
+
+.ui-last-checked--failed {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-warning-text);
+}

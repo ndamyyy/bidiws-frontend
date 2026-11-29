@@ -6,29 +6,40 @@
 .ui-filter-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--ds-space-2);
 }
 
 .ui-filter-pill {
-  padding: 6px 14px;
-  border-radius: 20px;
-  border: 1px solid var(--overlay-8);
-  background: var(--overlay-4);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  font-family: inherit;
+  min-height: var(--ds-control-sm);
+  padding: var(--ds-space-1) var(--ds-space-4);
+  border-radius: var(--ds-radius-full);
+  border: 1px solid var(--ds-border-control);
+  background: var(--ds-surface);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  font-family: var(--ds-font-ui);
   cursor: pointer;
-  transition: all 0.18s;
 }
 
-.ui-filter-pill:hover {
-  border-color: var(--overlay-14);
-  color: var(--text-primary);
+@media (pointer: coarse), (max-width: 767.98px) {
+  .ui-filter-pill {
+    min-height: var(--ds-touch-target);
+  }
 }
 
-.ui-filter-pill--active {
-  background: var(--signal-dim-10);
-  border-color: var(--signal-dim-20);
-  color: var(--signal);
+@media (hover: hover) {
+  .ui-filter-pill:hover {
+    background: var(--ds-surface-hover);
+    color: var(--ds-text);
+  }
+}
+
+/* La sélection se voit sans la couleur : fond inversé et graisse. */
+.ui-filter-pill--active,
+.ui-filter-pill--active:hover {
+  background: var(--ds-text);
+  border-color: var(--ds-text);
+  color: var(--ds-bg);
+  font-weight: var(--ds-weight-bold);
 }

@@ -47,7 +47,7 @@ const getNavItems = (role: Role, nonLuesCount: number): NavItem[] => {
     case 'CHAUFFEUR':
       return [
         { label: "Ma tournée",    path: "/chauffeur/tournee",   icon: "map"   },
-        { label: "GPS",           path: "/chauffeur/gps",       icon: "gps"   },
+        { label: "Trajet",        path: "/chauffeur/gps",       icon: "truck" },
       ];
     case 'HABITANT':
       return [
@@ -59,7 +59,7 @@ const getNavItems = (role: Role, nonLuesCount: number): NavItem[] => {
       return [
         { label: "Dashboard",     path: "/admin/dashboard",     icon: "grid"  },
         { label: "Utilisateurs",  path: "/admin/users",         icon: "users" },
-        { label: "Tournées",      path: "/admin/tournees",      icon: "plus"  },
+        { label: "Planification", path: "/admin/tournees",      icon: "plus"  },
         { label: "Suivi tournées", path: "/syndic/tournees",    icon: "truck" },
         { label: "Résidences",    path: "/syndic/residences",   icon: "home"  },
         { label: "Signalements",  path: "/admin/signalements",  icon: "alert" },
@@ -91,7 +91,8 @@ const roleLabel: Record<Role, string> = {
 // ─────────────────────────────────────────
 
 const NavIcon = ({ name, active }: { name: string; active: boolean }) => {
-  const color = active ? "var(--accent-role)" : "var(--text-secondary)";
+  // Actif : la couleur du libellé, dont le contraste est assuré.
+  const color = active ? "currentColor" : "var(--text-secondary)";
   const icons: Record<string, JSX.Element> = {
     grid:  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
     truck: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,

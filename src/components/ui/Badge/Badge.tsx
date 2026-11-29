@@ -9,13 +9,11 @@
 // (composants Badge locaux avec une map statut→couleur), dans
 // ChauffeurTourneePage.tsx (statut "Collecté"/"Incident" inline),
 // AdminCamionsPage.css / AdminAppareilsIotPage.css (statut actif/
-// inactif) — tous fusionnés ici sur les 5 teintes déjà centralisées
-// (--success/--danger/--info/--alert/--neutral, voir styles/index.css).
+// inactif) — tous fusionnés ici sur les 5 états du design system
+// (--ds-{success,warning,danger,info,neutral}-*, styles/tokens/).
 //
-// Ne remplace PAS ces maps "statut métier → variante" (PLANIFIEE,
-// EN_COURS, OUVERT…) — chaque page garde la sienne, propre à son
-// vocabulaire ; Badge ne fournit que le rendu visuel commun en bout
-// de chaîne.
+// Badge ne fournit que le rendu. La correspondance « statut métier →
+// libellé et variante » est unique : utils/statuts.ts, via StatutBadge.
 
 import type { HTMLAttributes, ReactNode } from "react";
 import "./Badge.css";

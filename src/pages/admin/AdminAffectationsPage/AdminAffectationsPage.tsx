@@ -1,221 +1,216 @@
 // ============================================================
 // BIDIWS — AdminAffectationsPage
 // Fichier : src/pages/admin/AdminAffectationsPage/AdminAffectationsPage.tsx
-// Rattachement chauffeur↔camion de longue durée (ChauffeurCamion) —
-// distinct de l'affectation ponctuelle d'une tournée (AdminTourneesPage).
-// Pas de GET liste à plat côté backend : les affectations actives sont
-// reconstituées en interrogeant chaque camion (useQueries), même
-// pattern que ResidencesPage pour les gardiens/arrêts par résidence.
+// Affectations chauffeur-camion actives : une requête par camion (pas de
+// liste globale côté backend).
 // ============================================================
 
 import { useState, type FormEvent } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useCamions } from "../../../hooks/useCamions";
 import { useAdminUtilisateurs } from "../../../hooks/useAdminUtilisateurs";
-import { getAffectationsByCamion, affecterChauffeurCamion, terminerAffectation } from "../../../api/chauffeur-camions.api";
-import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
-import { Input } from "../../../components/ui/Input/Input";
-import { Select } from "../../../components/ui/Select/Select";
+import { useFiltresPersistants } from "../../../hooks/useFiltresPersistants";
 import { useToast } from "../../../hooks/useToast";
+import { useConfirm } from "../../../hooks/useConfirm";
+import { getAffectationsByCamion, affecterChauffeurCamion, terminerAffectation } from "../../../api/chauffeur-camions.api";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
-import type { ApiError, ChauffeurCamion } from "../../../types";
-import "./AdminAffectationsPage.css";
+import { dateDuJourISO, formatDate } from "../../../utils/dates";
+import { contient } from "../../../utils/recherche";
+import { reessayer } from "../../../utils/reessayer";
+import { ActionMenu } from "../../../components/ui/ActionMenu/ActionMenu";
+import { Button } from "../../../components/ui/Button/Button";
+import { DataTable } from "../../../components/ui/DataTable/DataTable";
+import { EmptyState } from "../../../components/ui/EmptyState/EmptyState";
+import { ErrorState } from "../../../components/ui/ErrorState/ErrorState";
+import { FilterBar } from "../../../components/ui/FilterBar/FilterBar";
+import { Input } from "../../../components/ui/Input/Input";
+import { LoadingState } from "../../../components/ui/LoadingState/LoadingState";
+import { Modal } from "../../../components/ui/Modal/Modal";
+import { PageHeader } from "../../../components/ui/PageHeader/PageHeader";
+import { Select } from "../../../components/ui/Select/Select";
+import type { ChauffeurCamion } from "../../../types";
+import "../../../components/pilotage/pilotage.css";
 
-// ─────────────────────────────────────────
-// DATE DU JOUR (YYYY-MM-DD)
-// ─────────────────────────────────────────
-
-const today = new Date();
-const TODAY_ISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-
-// ─────────────────────────────────────────
-// PAGE PRINCIPALE
-// ─────────────────────────────────────────
+const FILTRES = { recherche: "" };
+const cleDe = (a: ChauffeurCamion): string => `${a.chauffeurId}-${a.camionId}`;
 
 export default function AdminAffectationsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirmer = useConfirm();
+  const requeteCamions = useCamions();
+  const requeteUtilisateurs = useAdminUtilisateurs();
+  const camions = requeteCamions.data ?? [];
+  const chauffeurs = (requeteUtilisateurs.data ?? []).filter((u) => u.role === "CHAUFFEUR" && u.actif);
 
-  const { data: camions, isLoading: isLoadingCamions } = useCamions();
-  const { data: utilisateurs, isLoading: isLoadingUsers } = useAdminUtilisateurs();
-  const chauffeurs = (utilisateurs ?? []).filter(u => u.role === "CHAUFFEUR" && u.actif);
-
-  const camionsListe = camions ?? [];
-
-  // ── Affectations actives : une query par camion, agrégées ──
-  const affectationsQueries = useQueries({
-    queries: camionsListe.map(c => ({
+  const requetes = useQueries({
+    queries: camions.map((c) => ({
       queryKey: ["chauffeur-camions", "camion", c.id],
       queryFn: () => getAffectationsByCamion(c.id),
-      enabled: camionsListe.length > 0,
     })),
   });
 
-  const isLoadingAffectations = affectationsQueries.some(q => q.isLoading);
+  const { filtres, filtrer, reinitialiser, actifs } = useFiltresPersistants("admin-affectations", FILTRES);
+  const [creation, setCreation] = useState(false);
+  const [enCours, setEnCours] = useState<ReadonlySet<string>>(new Set());
 
-  const affectationsActives: ChauffeurCamion[] = affectationsQueries
-    .flatMap(q => q.data ?? [])
-    .filter(a => !a.dateFin);
+  const affectations = requetes.flatMap((q) => q.data ?? []).filter((a) => !a.dateFin);
+  const visibles = affectations.filter((a) =>
+    contient([a.chauffeurPrenom, a.chauffeurNom, a.camionImmatriculation], filtres.recherche));
+  const chargement = requeteCamions.isLoading || requeteUtilisateurs.isLoading || requetes.some((q) => q.isLoading);
+  const incomplet = requetes.some((q) => q.isLoadingError);
 
-  const [createOpen, setCreateOpen] = useState<boolean>(false);
-  const [chauffeurId, setChauffeurId] = useState<string>("");
-  const [camionId, setCamionId] = useState<string>("");
-  const [dateDebut, setDateDebut] = useState<string>(TODAY_ISO);
-  const [createError, setCreateError] = useState<string>("");
-  const [isSubmittingCreate, setIsSubmittingCreate] = useState<boolean>(false);
+  const rafraichir = () => queryClient.invalidateQueries({ queryKey: ["chauffeur-camions"] });
 
-  const [pendingKeys, setPendingKeys] = useState<Set<string>>(new Set());
-
-  const isChargement = isLoadingCamions || isLoadingUsers;
-
-  if (isChargement) {
-    return <LoadingSpinner />;
-  }
-
-  const invalidateAll = async (): Promise<void> => {
-    await queryClient.invalidateQueries({ queryKey: ["chauffeur-camions"] });
-  };
-
-  const handleCreateSubmit = async (e: FormEvent): Promise<void> => {
-    e.preventDefault();
-    setCreateError("");
-
-    if (!chauffeurId || !camionId || !dateDebut) {
-      setCreateError("Veuillez remplir tous les champs obligatoires.");
-      return;
-    }
-
-    setIsSubmittingCreate(true);
-    try {
-      await affecterChauffeurCamion({
-        chauffeurId: Number(chauffeurId),
-        camionId: Number(camionId),
-        dateDebut,
-      });
-      setChauffeurId("");
-      setCamionId("");
-      setDateDebut(TODAY_ISO);
-      setCreateOpen(false);
-      await invalidateAll();
-    } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      setCreateError(backendMessage ?? "Erreur lors de l'affectation.");
-    } finally {
-      setIsSubmittingCreate(false);
-    }
-  };
-
-  const handleTerminer = async (a: ChauffeurCamion): Promise<void> => {
-    const key = `${a.chauffeurId}-${a.camionId}`;
-    setPendingKeys(prev => new Set(prev).add(key));
+  const terminer = async (a: ChauffeurCamion): Promise<void> => {
+    const accord = await confirmer({
+      titre: "Terminer cette affectation ?",
+      message: `${a.chauffeurPrenom} ${a.chauffeurNom} ne sera plus affecté au camion ${a.camionImmatriculation} ; la date de fin enregistrée sera aujourd'hui.`,
+      libelleAction: "Terminer l'affectation",
+    });
+    if (!accord) return;
+    setEnCours((avant) => new Set(avant).add(cleDe(a)));
     try {
       await terminerAffectation(a.chauffeurId, a.camionId);
-      await invalidateAll();
+      toast.success("Affectation terminée.");
+      await rafraichir();
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      console.error("BIDIWS — Erreur fin d'affectation", backendMessage ?? err);
+      console.error("BIDIWS — Erreur fin d'affectation", err);
       toast.error(extractErrorMessage(err, "La fin d'affectation a échoué, réessayez."));
     } finally {
-      setPendingKeys(prev => {
-        const next = new Set(prev);
-        next.delete(key);
-        return next;
+      setEnCours((avant) => {
+        const apres = new Set(avant);
+        apres.delete(cleDe(a));
+        return apres;
       });
+    }
+  };
+
+  const enEchec = requeteCamions.isLoadingError || requeteUtilisateurs.isLoadingError;
+
+  return (
+    <div className="pilotage">
+      <PageHeader
+        title="Affectations"
+        subtitle="Chauffeurs affectés à un camion"
+        actions={!chargement && !enEchec && <Button onClick={() => setCreation(true)}>Affecter un chauffeur</Button>}
+      />
+
+      {chargement ? (
+        <LoadingState layout="page" label="Chargement des affectations…" />
+      ) : enEchec ? (
+        <ErrorState
+          message="Impossible de charger les camions ou les chauffeurs."
+          onRetry={() => reessayer(requeteCamions, requeteUtilisateurs)}
+        />
+      ) : (
+        <>
+          {incomplet && (
+            <ErrorState
+              message="Certaines affectations n'ont pas pu être chargées : la liste est incomplète."
+              onRetry={() => reessayer(...requetes)}
+            />
+          )}
+          {affectations.length === 0 ? (
+            !incomplet && <EmptyState title="Aucune affectation active." />
+          ) : (
+            <>
+              <FilterBar shown={visibles.length} total={affectations.length} active={actifs} onReset={reinitialiser}>
+                <Input label="Rechercher" type="search" placeholder="Chauffeur ou immatriculation"
+                  value={filtres.recherche} onChange={(e) => filtrer({ recherche: e.target.value })} />
+              </FilterBar>
+              {visibles.length === 0 ? (
+                <EmptyState title="Aucune affectation ne correspond à cette recherche." />
+              ) : (
+                <DataTable
+                  label="Affectations actives"
+                  rows={visibles}
+                  rowKey={cleDe}
+                  columns={[
+                    { key: "chauffeur", header: "Chauffeur", cell: (a) => `${a.chauffeurPrenom} ${a.chauffeurNom}` },
+                    { key: "camion", header: "Camion", cell: (a) => a.camionImmatriculation },
+                    { key: "depuis", header: "Depuis le", cell: (a) => formatDate(a.dateDebut, undefined, "Date inconnue") },
+                  ]}
+                  actions={(a) => (
+                    <ActionMenu
+                      label={`Actions pour ${a.chauffeurPrenom} ${a.chauffeurNom} et ${a.camionImmatriculation}`}
+                      busy={enCours.has(cleDe(a))}
+                      items={[{ label: "Terminer l'affectation", tone: "danger", onSelect: () => void terminer(a) }]}
+                    />
+                  )}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {creation && (
+        <ModaleAffectation
+          chauffeurs={chauffeurs.map((u) => ({ value: String(u.id), label: `${u.prenom} ${u.nom}` }))}
+          camions={camions.map((c) => ({ value: String(c.id), label: c.immatriculation }))}
+          onCree={async () => {
+            toast.success("Chauffeur affecté au camion.");
+            setCreation(false);
+            await rafraichir();
+          }}
+          onClose={() => setCreation(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ModaleAffectation({
+  chauffeurs, camions, onCree, onClose,
+}: {
+  chauffeurs: { value: string; label: string }[];
+  camions: { value: string; label: string }[];
+  onCree: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const [chauffeurId, setChauffeurId] = useState("");
+  const [camionId, setCamionId] = useState("");
+  const [dateDebut, setDateDebut] = useState(() => dateDuJourISO());
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+
+  const soumettre = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setErreur("");
+    if (!chauffeurId || !camionId || !dateDebut) {
+      setErreur("Veuillez remplir tous les champs obligatoires.");
+      return;
+    }
+    setEnvoi(true);
+    try {
+      await affecterChauffeurCamion({ chauffeurId: Number(chauffeurId), camionId: Number(camionId), dateDebut });
+      await onCree();
+    } catch (err) {
+      setErreur(extractErrorMessage(err, "Erreur lors de l'affectation."));
+      setEnvoi(false);
     }
   };
 
   return (
-    <div>
-      {/* ── En-tête ── */}
-      <div className="admin-affectations__header">
-        <div>
-          <h1 className="admin-affectations__title">Affectations chauffeur-camion</h1>
-          <p className="admin-affectations__subtitle">
-            {affectationsActives.length} affectation{affectationsActives.length > 1 ? "s" : ""} active{affectationsActives.length > 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
-
-      {/* ── Création (accordéon) ── */}
-      <div className="admin-affectations__create">
-        <button className="admin-affectations__create-toggle" onClick={() => setCreateOpen(o => !o)}>
-          {createOpen ? "Fermer" : "Affecter un chauffeur"}
-        </button>
-
-        {createOpen && (
-          <div className="admin-affectations__create-body">
-            {chauffeurs.length === 0 || camionsListe.length === 0 ? (
-              <div className="admin-affectations__error">
-                Il manque au moins un chauffeur actif ou un camion pour créer une affectation.
-              </div>
-            ) : (
-              <form onSubmit={handleCreateSubmit}>
-                {createError && <div className="admin-affectations__error">{createError}</div>}
-
-                <div className="admin-affectations__grid">
-                  <Select
-                    label="Chauffeur"
-                    placeholder="Sélectionner..."
-                    options={chauffeurs.map(u => ({ value: String(u.id), label: `${u.prenom} ${u.nom}` }))}
-                    value={chauffeurId}
-                    onChange={(e) => setChauffeurId(e.target.value)}
-                  />
-
-                  <Select
-                    label="Camion"
-                    placeholder="Sélectionner..."
-                    options={camionsListe.map(c => ({ value: String(c.id), label: c.immatriculation }))}
-                    value={camionId}
-                    onChange={(e) => setCamionId(e.target.value)}
-                  />
-
-                  <Input
-                    label="Date de début"
-                    type="date"
-                    value={dateDebut}
-                    onChange={(e) => setDateDebut(e.target.value)}
-                  />
-                </div>
-
-                <button className="admin-affectations__submit" type="submit" disabled={isSubmittingCreate}>
-                  {isSubmittingCreate ? "Affectation..." : "Affecter"}
-                </button>
-              </form>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── Liste ── */}
-      {isLoadingAffectations ? (
-        <LoadingSpinner />
-      ) : affectationsActives.length === 0 ? (
-        <div className="admin-affectations__list-empty">Aucune affectation active.</div>
+    <Modal onClose={onClose} title="Affecter un chauffeur">
+      {chauffeurs.length === 0 || camions.length === 0 ? (
+        <EmptyState title="Il manque au moins un chauffeur actif ou un camion pour créer une affectation." />
       ) : (
-        <div className="admin-affectations__list">
-          {affectationsActives.map(a => {
-            const key = `${a.chauffeurId}-${a.camionId}`;
-            return (
-              <div key={key} className="admin-affectation-row">
-                <div className="admin-affectation-row__info">
-                  <div className="admin-affectation-row__names">
-                    {a.chauffeurPrenom} {a.chauffeurNom} <span className="admin-affectation-row__arrow">→</span> {a.camionImmatriculation}
-                  </div>
-                  <div className="admin-affectation-row__meta">Depuis le {a.dateDebut}</div>
-                </div>
-                <button
-                  className="admin-affectation-row__action"
-                  onClick={() => handleTerminer(a)}
-                  disabled={pendingKeys.has(key)}
-                >
-                  {pendingKeys.has(key) ? "…" : "Terminer"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <form className="pilotage-form" onSubmit={soumettre} noValidate>
+          {erreur && <p className="pilotage-form__erreur" role="alert">{erreur}</p>}
+          <Select label="Chauffeur" required placeholder="Sélectionner..." options={chauffeurs}
+            value={chauffeurId} onChange={(e) => setChauffeurId(e.target.value)} />
+          <Select label="Camion" required placeholder="Sélectionner..." options={camions}
+            value={camionId} onChange={(e) => setCamionId(e.target.value)} />
+          <Input label="Date de début" type="date" required value={dateDebut}
+            onChange={(e) => setDateDebut(e.target.value)} />
+          <div className="pilotage-form__boutons">
+            <Button variant="secondary" onClick={onClose}>Annuler</Button>
+            <Button type="submit" loading={envoi}>Affecter</Button>
+          </div>
+        </form>
       )}
-    </div>
+    </Modal>
   );
 }

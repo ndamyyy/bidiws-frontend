@@ -5,6 +5,7 @@
 
 import apiClient from "./axios";
 import type { Tournee, TourneeRequest } from "../types";
+import { dateDuJourISO } from "../utils/dates";
 
 // ─────────────────────────────────────────
 // TOURNÉES DU JOUR
@@ -12,8 +13,7 @@ import type { Tournee, TourneeRequest } from "../types";
 // ─────────────────────────────────────────
 
 export const getTourneesAujourdhui = async (): Promise<Tournee[]> => {
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
   const response = await apiClient.get<Tournee[]>("/tournees", {
     params: { date },
   });

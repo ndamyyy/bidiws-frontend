@@ -55,7 +55,6 @@ const ToggleMotDePasse = ({ visible, onToggle }: { visible: boolean; onToggle: (
     type="button"
     className="ui-field__trailing-btn"
     onClick={onToggle}
-    tabIndex={-1}
     title={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
     aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
   >

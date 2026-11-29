@@ -1,0 +1,104 @@
+/* ============================================================
+   BIDIWS — Design system : rôles de couleur
+   Fichier : src/styles/tokens/semantic.css
+
+   Niveau 2 : ce que la couleur SIGNIFIE. Les composants n'utilisent
+   que ces jetons. Contrastes garantis par tokens.test.ts :
+     texte et états  ≥ 4,5:1 (y compris sur leur fond teinté)
+     focus et bords de champ ≥ 3:1
+
+   Règles d'usage :
+   - --ds-action-* : réservé à l'action principale. Texte foncé dessus.
+   - --ds-brand-text : le vert de marque quand il sert de TEXTE
+     (illisible en clair si l'on prend le vert vif).
+   - success / warning / danger / info / neutral : réservés aux états.
+     Un état s'écrit aussi en texte ; la couleur ne suffit jamais.
+   ============================================================ */
+
+/* ─── Thème sombre (défaut) ─── */
+:root {
+  /* Marque et action */
+  --ds-brand: var(--ds-palette-green-400);
+  --ds-brand-text: var(--ds-palette-green-400);
+  --ds-action-bg: var(--ds-palette-green-400);
+  --ds-action-bg-hover: var(--ds-palette-green-300);
+  --ds-action-bg-active: var(--ds-palette-green-500);
+  --ds-on-action: var(--ds-palette-navy-950);
+
+  /* Surfaces */
+  --ds-bg: var(--ds-palette-navy-950);
+  --ds-surface: var(--ds-palette-navy-850);
+  --ds-surface-hover: var(--ds-palette-navy-800);
+  --ds-surface-active: var(--ds-palette-navy-750);
+  --ds-field-bg: var(--ds-palette-navy-800);
+
+  /* Texte */
+  --ds-text: var(--ds-palette-navy-50);
+  --ds-text-secondary: var(--ds-palette-navy-200);
+  --ds-text-muted: var(--ds-palette-navy-300);
+
+  /* Bordures */
+  --ds-border: var(--ds-palette-navy-700);         /* séparateurs */
+  --ds-border-control: var(--ds-palette-navy-500); /* contour d'un contrôle */
+  --ds-focus-ring: var(--ds-palette-green-400);
+
+  /* États : texte, fond teinté, contour */
+  --ds-success-text: var(--ds-palette-green-soft);
+  --ds-warning-text: var(--ds-palette-amber-300);
+  --ds-danger-text: var(--ds-palette-red-300);
+  --ds-info-text: var(--ds-palette-blue-300);
+  --ds-neutral-text: var(--ds-palette-navy-200);
+
+  /* Ombres */
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --ds-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+/* ─── Thème clair ─── */
+[data-theme="light"] {
+  --ds-brand-text: var(--ds-palette-green-800);
+  --ds-action-bg: var(--ds-palette-green-500);
+  --ds-action-bg-hover: var(--ds-palette-green-600);
+  --ds-action-bg-active: var(--ds-palette-green-700);
+
+  --ds-bg: var(--ds-palette-gray-50);
+  --ds-surface: var(--ds-palette-white);
+  --ds-surface-hover: var(--ds-palette-gray-100);
+  --ds-surface-active: var(--ds-palette-gray-200);
+  --ds-field-bg: var(--ds-palette-white);
+
+  --ds-text: var(--ds-palette-gray-900);
+  --ds-text-secondary: var(--ds-palette-gray-700);
+  --ds-text-muted: var(--ds-palette-gray-600);
+
+  --ds-border: var(--ds-palette-gray-300);
+  --ds-border-control: var(--ds-palette-gray-500);
+  --ds-focus-ring: var(--ds-palette-green-800);
+
+  --ds-success-text: var(--ds-palette-green-900);
+  --ds-warning-text: var(--ds-palette-amber-800);
+  --ds-danger-text: var(--ds-palette-red-700);
+  --ds-info-text: var(--ds-palette-blue-700);
+  --ds-neutral-text: var(--ds-palette-gray-700);
+
+  --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ds-shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+  --ds-shadow-lg: 0 20px 48px rgba(16, 24, 40, 0.14);
+}
+
+/* Fonds et contours teintés : dérivés du texte de l'état. Déclarés sur
+   les deux sélecteurs pour être recalculés quand le thème change. */
+:root,
+[data-theme="light"] {
+  --ds-success-bg: color-mix(in srgb, var(--ds-success-text) 12%, transparent);
+  --ds-success-border: color-mix(in srgb, var(--ds-success-text) 35%, transparent);
+  --ds-warning-bg: color-mix(in srgb, var(--ds-warning-text) 12%, transparent);
+  --ds-warning-border: color-mix(in srgb, var(--ds-warning-text) 35%, transparent);
+  --ds-danger-bg: color-mix(in srgb, var(--ds-danger-text) 12%, transparent);
+  --ds-danger-border: color-mix(in srgb, var(--ds-danger-text) 35%, transparent);
+  --ds-info-bg: color-mix(in srgb, var(--ds-info-text) 12%, transparent);
+  --ds-info-border: color-mix(in srgb, var(--ds-info-text) 35%, transparent);
+  --ds-neutral-bg: color-mix(in srgb, var(--ds-neutral-text) 12%, transparent);
+  --ds-neutral-border: color-mix(in srgb, var(--ds-neutral-text) 35%, transparent);
+}

@@ -133,7 +133,6 @@ export default function AdminLoginPage() {
                 type="button"
                 className="ui-field__trailing-btn"
                 onClick={() => setShowMotDePasse((v) => !v)}
-                tabIndex={-1}
                 title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                 aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               >

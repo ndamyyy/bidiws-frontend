@@ -6,6 +6,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { getAllTournees, getTourneeById } from "../api/tournee.api";
 import type { Tournee } from "../types";
+import { dateDuJourISO } from "../utils/dates";
 
 // ─────────────────────────────────────────
 // LISTE DES TOURNÉES (filtrable par date / chauffeur)
@@ -16,10 +17,14 @@ export interface TourneesParams {
   chauffeurId ?: number;
 }
 
-export function useTournees(params?: TourneesParams): UseQueryResult<Tournee[]> {
+export function useTournees(
+  params?: TourneesParams,
+  { enabled = true }: { enabled?: boolean } = {}
+): UseQueryResult<Tournee[]> {
   return useQuery({
     queryKey: ["tournees", params ?? null],
     queryFn: () => getAllTournees(params),
+    enabled,
   });
 }
 
@@ -50,12 +55,16 @@ export function useTournee(id: number | undefined): UseQueryResult<Tournee> {
 export function useMaTourneeAujourdhui(
   chauffeurId: number | undefined
 ): UseQueryResult<Tournee[]> {
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = dateDuJourISO();
 
   return useQuery({
     queryKey: ["tournees", { date, chauffeurId }],
     queryFn: () => getAllTournees({ date, chauffeurId }),
     enabled: chauffeurId !== undefined,
+    // Une clôture ou une annulation faite ailleurs doit être vue sans
+    // quitter la page : le partage de position en dépend.
+    refetchInterval: 60_000,
+    // Page masquée comprise : le suivi peut y continuer.
+    refetchIntervalInBackground: true,
   });
 }

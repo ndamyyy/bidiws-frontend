@@ -55,21 +55,23 @@ export function readQueue(): OfflineQueueItem[] {
   }
 }
 
-function writeQueue(items: OfflineQueueItem[]): void {
+// false : quota dépassé ou stockage indisponible.
+function writeQueue(items: OfflineQueueItem[]): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    return true;
   } catch (e) {
-    // Quota dépassé ou stockage indisponible — l'action reste perdue
-    // pour le rejeu automatique, mais ne doit pas casser l'app.
     console.error("BIDIWS — Erreur écriture file hors-ligne", e);
+    return false;
   }
 }
 
-function pushItem(item: OfflineQueueItem): void {
+function pushItem(item: OfflineQueueItem): boolean {
   const queue = readQueue();
   queue.push(item);
-  writeQueue(queue);
+  const enregistre = writeQueue(queue);
   notifyListeners();
+  return enregistre;
 }
 
 function removeItem(id: string): void {
@@ -103,8 +105,8 @@ export async function validerArretOffline(arretId: number, statut: StatutArret):
     return await validerArret(arretId, statut);
   } catch (e) {
     if (!isNetworkError(e)) throw e;
-    pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "validerArret", args: { arretId, statut } });
-    throw new OfflineQueuedError();
+    const enFile = pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "validerArret", args: { arretId, statut } });
+    throw enFile ? new OfflineQueuedError() : e;
   }
 }
 
@@ -113,8 +115,8 @@ export async function signalerIncidentOffline(arretId: number, data: IncidentReq
     return await signalerIncident(arretId, data);
   } catch (e) {
     if (!isNetworkError(e)) throw e;
-    pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "signalerIncident", args: { arretId, data } });
-    throw new OfflineQueuedError();
+    const enFile = pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "signalerIncident", args: { arretId, data } });
+    throw enFile ? new OfflineQueuedError() : e;
   }
 }
 
@@ -123,8 +125,8 @@ export async function createSignalementOffline(data: SignalementRequest): Promis
     return await createSignalement(data);
   } catch (e) {
     if (!isNetworkError(e)) throw e;
-    pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "createSignalement", args: { data } });
-    throw new OfflineQueuedError();
+    const enFile = pushItem({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), type: "createSignalement", args: { data } });
+    throw enFile ? new OfflineQueuedError() : e;
   }
 }
 

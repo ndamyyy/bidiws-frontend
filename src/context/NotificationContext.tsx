@@ -32,6 +32,14 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   const { connected: wsConnected, subscribe } = useWebSocket();
   const toast = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [tentative, setTentative] = useState<number>(0);
+  // Issue de la dernière tentative terminée, identifiée par sa clé : le
+  // chargement et l'erreur en découlent sans état à synchroniser.
+  const [resultat, setResultat] = useState<{ cle: string; echec: boolean } | null>(null);
+  const cle = isAuthenticated && utilisateur ? `${utilisateur.id}:${tentative}` : null;
+  const chargement = cle !== null && resultat?.cle !== cle;
+  const erreurChargement = cle !== null && resultat?.cle === cle && resultat.echec;
+  const recharger = useCallback((): void => setTentative((t) => t + 1), []);
 
   // ── Compter les non lues ──
   const nonLuesCount = notifications.filter((n) => !n.lu).length;
@@ -76,9 +84,13 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       }
       try {
         const historique = await getNotificationsByDestinataire(utilisateur.id);
-        if (!cancelled) setNotifications(historique);
+        if (cancelled) return;
+        setNotifications(historique);
+        setResultat({ cle: `${utilisateur.id}:${tentative}`, echec: false });
       } catch (e) {
         console.error("BIDIWS — Erreur chargement historique notifications", e);
+        if (cancelled) return;
+        setResultat({ cle: `${utilisateur.id}:${tentative}`, echec: true });
         toast.error("Impossible de charger vos notifications.");
       }
     };
@@ -92,7 +104,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     // affiché n'importe où dans l'app (ToastProvider re-render), ce qui
     // relancerait ce chargement d'historique sans rapport.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, utilisateur]);
+  }, [isAuthenticated, utilisateur, tentative]);
 
   // ── Abonnement aux notifications personnelles ──
   // Chemin relatif "/user/queue/notifications" : rien n'y est inséré
@@ -112,6 +124,9 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     notifications,
     nonLuesCount,
     wsConnected,
+    chargement,
+    erreurChargement,
+    recharger,
     marquerLue,
     marquerToutesLues,
     ajouterNotification,

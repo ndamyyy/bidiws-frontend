@@ -3,25 +3,13 @@
 // Fichier : src/pages/LoginPage/LoginPage.tsx
 // ============================================================
 
-import { JSX, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate }     from "react-router-dom";
 import axios                from "axios";
 import { useAuth }         from "../../hooks/useAuth";
 import { Input }          from "../../components/ui/Input/Input";
-import type { Role, ApiError } from "../../types";
+import type { ApiError } from "../../types";
 import "./LoginPage.css";
-
-// ─────────────────────────────────────────
-// TYPES
-// ─────────────────────────────────────────
-
-interface RoleOption {
-  role  : Role;
-  label : string;
-  desc  : string;
-  color : string;
-  icon  : JSX.Element;
-}
 
 // ─────────────────────────────────────────
 // ICÔNES
@@ -33,40 +21,6 @@ const IconTruck = ({ color }: { color: string }) => (
     <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
     <circle cx="5.5" cy="18.5" r="2.5"/>
     <circle cx="18.5" cy="18.5" r="2.5"/>
-  </svg>
-);
-
-const IconHome = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-    <polyline points="9 22 9 12 15 12 15 22"/>
-  </svg>
-);
-
-const IconGrid = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-    <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-  </svg>
-);
-
-const IconUser = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-    <circle cx="12" cy="7" r="4"/>
-  </svg>
-);
-
-const IconBuilding = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="18" height="18" rx="2"/>
-    <path d="M3 9h18M9 21V9"/>
-  </svg>
-);
-
-const IconCheck = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12"/>
   </svg>
 );
 
@@ -107,67 +61,19 @@ const IconEyeOff = ({ color }: { color: string }) => (
 );
 
 // ─────────────────────────────────────────
-// RÔLES DISPONIBLES
-// ─────────────────────────────────────────
-
-const ROLE_OPTIONS: RoleOption[] = [
-  {
-    role : 'SYNDIC',
-    label: "Syndic / Bailleur",
-    desc : "Tableau de bord & pilotage global",
-    color: "#1b3a6b",
-    icon : <IconGrid color="#1b3a6b" />,
-  },
-  {
-    role : 'GARDIEN',
-    label: "Gardien",
-    desc : "Alertes collecte en temps réel",
-    color: "#4caf50",
-    icon : <IconHome color="#4caf50" />,
-  },
-  {
-    role : 'CHAUFFEUR',
-    label: "Chauffeur",
-    desc : "Validation des arrêts de tournée",
-    color: "#f59e0b",
-    icon : <IconTruck color="#f59e0b" />,
-  },
-  {
-    role : 'HABITANT',
-    label: "Habitant",
-    desc : "Consulter les horaires de collecte",
-    color: "#6b84a3",
-    icon : <IconUser color="#6b84a3" />,
-  },
-  {
-    role : 'MAIRIE',
-    label: "Mairie / Collectivité",
-    desc : "Supervision et reporting",
-    color: "#9c27b0",
-    icon : <IconBuilding color="#9c27b0" />,
-  },
-];
-
-// ─────────────────────────────────────────
 // COMPOSANT
 // ─────────────────────────────────────────
 
 export default function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, sessionExpiree } = useAuth();
   const navigate = useNavigate();
 
-  const [selectedRole,    setSelectedRole]    = useState<Role>('SYNDIC');
   const [email,           setEmail]           = useState<string>("");
   const [motDePasse,      setMotDePasse]      = useState<string>("");
   const [error,           setError]           = useState<string>("");
   const [showMotDePasse,  setShowMotDePasse]  = useState<boolean>(false);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
-
-  const handleRoleSelect = (role: Role): void => {
-    setSelectedRole(role);
-    setError("");
-  };
 
   // ── Soumission ──
   const handleSubmit = async (): Promise<void> => {
@@ -260,51 +166,8 @@ export default function LoginPage() {
 
           <h2 className="login__card-title">Connexion</h2>
           <p className="login__card-subtitle">
-            Choisissez votre espace et connectez-vous
+            Accédez à l'espace associé à votre compte
           </p>
-
-          {/* ── Sélection rôle ── */}
-          <div className="login__roles">
-            {ROLE_OPTIONS.map((option) => {
-              const isActive = selectedRole === option.role;
-              return (
-                <button
-                  key={option.role}
-                  className={`login__role-btn ${isActive ? "login__role-btn--active" : ""}`}
-                  onClick={() => handleRoleSelect(option.role)}
-                >
-                  {/* Icône */}
-                  <div
-                    className="login__role-icon"
-                    style={{
-                      background: isActive
-                        ? `${option.color}22`
-                        : "var(--overlay-4)",
-                      border: `1px solid ${isActive ? option.color + "55" : "var(--overlay-8)"}`,
-                    }}
-                  >
-                    {option.icon}
-                  </div>
-
-                  {/* Info */}
-                  <div className="login__role-info">
-                    <div className="login__role-label">{option.label}</div>
-                    <div className="login__role-desc">{option.desc}</div>
-                  </div>
-
-                  {/* Check */}
-                  {isActive && (
-                    <div
-                      className="login__role-check"
-                      style={{ background: option.color }}
-                    >
-                      <IconCheck />
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
 
           {/* ── Champs ── */}
           <div className="login__fields">
@@ -329,7 +192,6 @@ export default function LoginPage() {
                   type="button"
                   className="ui-field__trailing-btn"
                   onClick={() => setShowMotDePasse((v) => !v)}
-                  tabIndex={-1}
                   title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                 >
@@ -339,8 +201,15 @@ export default function LoginPage() {
             />
           </div>
 
+          {/* ── Session expirée (remplacée par l'erreur de saisie) ── */}
+          {sessionExpiree && !error && (
+            <div className="login__info" role="status">
+              Votre session a expiré. Reconnectez-vous pour continuer.
+            </div>
+          )}
+
           {/* ── Erreur ── */}
-          {error && <div className="login__error">{error}</div>}
+          {error && <div className="login__error" role="alert">{error}</div>}
 
           {/* ── Submit ── */}
           <button

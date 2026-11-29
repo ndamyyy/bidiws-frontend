@@ -377,7 +377,6 @@ export interface Notification {
   envoye          : boolean;
   heureEnvoi     ?: string;
   heureLecture   ?: string;
-  createdAt       : string;
 }
 
 // Forme plate NON confirmée en conditions réelles — GET /signalements
@@ -509,7 +508,8 @@ export interface SignalementRequest {
 // ─────────────────────────────────────────
 
 export interface AuthResponse {
-  token : string;
+  accessToken  : string;
+  refreshToken : string;
 }
 
 export interface PageResponse<T> {

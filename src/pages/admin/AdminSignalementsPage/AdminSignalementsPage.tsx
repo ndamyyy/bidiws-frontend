@@ -1,231 +1,188 @@
 // ============================================================
 // BIDIWS — AdminSignalementsPage
 // Fichier : src/pages/admin/AdminSignalementsPage/AdminSignalementsPage.tsx
-// Liste complète + changement de statut — AdminDashboardPage n'affiche
-// que les 5 derniers en lecture seule, cette page est la vue de
-// gestion complète (updateStatutSignalement, jamais câblé jusqu'ici).
+// File de traitement : le statut est un paramètre obligatoire de la
+// requête (pas de liste « tous statuts » côté backend). Le plus ancien
+// d'abord : c'est lui qui attend depuis le plus longtemps.
 // ============================================================
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useSignalementsByStatut } from "../../../hooks/useSignalements";
-import { updateStatutSignalement } from "../../../api/signalements.api";
-import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
-import { AnimatedCard } from "../../../components/ui/AnimatedCard/AnimatedCard";
-import { FilterGroup } from "../../../components/ui/FilterGroup/FilterGroup";
-import { Select } from "../../../components/ui/Select/Select";
+import { useFiltresPersistants } from "../../../hooks/useFiltresPersistants";
 import { useToast } from "../../../hooks/useToast";
+import { updateStatutSignalement } from "../../../api/signalements.api";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
-import type { ApiError, Signalement, StatutSignalement } from "../../../types";
+import { AFFICHAGE_STATUT } from "../../../utils/statuts";
+import { formatDateHeure } from "../../../utils/dates";
+import { contient } from "../../../utils/recherche";
+import { reessayer } from "../../../utils/reessayer";
+import { ActionMenu } from "../../../components/ui/ActionMenu/ActionMenu";
+import { DataTable } from "../../../components/ui/DataTable/DataTable";
+import { EmptyState } from "../../../components/ui/EmptyState/EmptyState";
+import { ErrorState } from "../../../components/ui/ErrorState/ErrorState";
+import { FilterBar } from "../../../components/ui/FilterBar/FilterBar";
+import { FilterGroup } from "../../../components/ui/FilterGroup/FilterGroup";
+import { Input } from "../../../components/ui/Input/Input";
+import { LoadingState } from "../../../components/ui/LoadingState/LoadingState";
+import { Modal } from "../../../components/ui/Modal/Modal";
+import { PageHeader } from "../../../components/ui/PageHeader/PageHeader";
+import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
+import type { Signalement, StatutSignalement } from "../../../types";
 import "./AdminSignalementsPage.css";
+import "../../../components/pilotage/pilotage.css";
 
-// ─────────────────────────────────────────
-// ICÔNE
-// ─────────────────────────────────────────
-
-const IconAlert = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-    <line x1="12" y1="9" x2="12" y2="13"/>
-    <line x1="12" y1="17" x2="12.01" y2="17"/>
-  </svg>
-);
-
-// ─────────────────────────────────────────
-// LIBELLÉS
-// ─────────────────────────────────────────
-
-const TYPE_SIGNALEMENT_LABEL: Record<string, string> = {
-  BAC_PLEIN:      "Bac plein",
-  DEPOT_SAUVAGE:  "Dépôt sauvage",
-  BAC_ENDOMMAGE:  "Bac endommagé",
+const TYPE_LABEL: Record<string, string> = {
+  BAC_PLEIN: "Bac plein",
+  DEPOT_SAUVAGE: "Dépôt sauvage",
+  BAC_ENDOMMAGE: "Bac endommagé",
   BAC_NON_RENTRE: "Bac non rentré",
-  AUTRE:          "Autre",
+  AUTRE: "Autre",
 };
 
-// Les 4 valeurs réelles de StatutSignalement (types/index.ts) — le
-// contexte de cette tâche n'en citait que 3 (OUVERT/EN_TRAITEMENT/
-// RESOLU), CLOS existe aussi et est inclus ici par cohérence avec le
-// type réel plutôt qu'avec l'énoncé.
 const STATUTS: StatutSignalement[] = ["OUVERT", "EN_TRAITEMENT", "RESOLU", "CLOS"];
 
-const STATUT_LABEL: Record<StatutSignalement, string> = {
-  OUVERT:        "Ouvert",
-  EN_TRAITEMENT: "En traitement",
-  RESOLU:        "Résolu",
-  CLOS:          "Clos",
+const ACTIONS: Record<StatutSignalement, string> = {
+  OUVERT: "Rouvrir",
+  EN_TRAITEMENT: "Passer en traitement",
+  RESOLU: "Marquer résolu",
+  CLOS: "Clore",
 };
 
-const STATUT_STYLE: Record<StatutSignalement, { bg: string; color: string }> = {
-  OUVERT:        { bg: "rgba(245,158,11,0.15)", color: "#f59e0b" },
-  EN_TRAITEMENT: { bg: "rgba(33,150,243,0.15)", color: "#2196f3" },
-  RESOLU:        { bg: "rgba(76,175,80,0.15)",  color: "#4caf50" },
-  CLOS:          { bg: "rgba(107,132,163,0.12)",color: "#6b84a3" },
-};
+const typeDe = (s: Signalement): string => TYPE_LABEL[s.type] ?? s.type;
+const auteurDe = (s: Signalement): string =>
+  [s.auteurPrenom, s.auteurNom].filter(Boolean).join(" ") || "Auteur inconnu";
+const residenceDe = (s: Signalement): string => s.residenceNom ?? "Résidence non précisée";
 
-// ─────────────────────────────────────────
-// CARTE SIGNALEMENT
-// ─────────────────────────────────────────
-
-const SignalementCard = ({
-  signalement,
-  index,
-  isPending,
-  isNew,
-  onChangeStatut,
-}: {
-  signalement  : Signalement;
-  index         : number;
-  isPending    : boolean;
-  isNew        : boolean;
-  onChangeStatut: (id: number, statut: StatutSignalement) => void;
-}) => {
-  const style = STATUT_STYLE[signalement.statut] ?? STATUT_STYLE.OUVERT;
-  const date = new Date(signalement.createdAt).toLocaleString("fr-FR", {
-    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-  });
-
-  return (
-    <AnimatedCard
-      className={`admin-signalement-card ${isNew ? "admin-signalement-card--new" : ""}`}
-      delay={isNew ? 0 : index * 0.06}
-      glow={isNew}
-    >
-      <div className="admin-signalement-card__top">
-        <div className="admin-signalement-card__left">
-          <div className="admin-signalement-card__icon" style={{ background: style.bg, border: `1px solid ${style.color}44` }}>
-            <IconAlert color={style.color} />
-          </div>
-          <div>
-            <div className="admin-signalement-card__type">
-              {TYPE_SIGNALEMENT_LABEL[signalement.type] ?? signalement.type}
-            </div>
-            <div className="admin-signalement-card__meta">
-              {signalement.residenceNom ?? "Résidence inconnue"}
-              {(signalement.auteurPrenom || signalement.auteurNom) &&
-                ` · ${signalement.auteurPrenom ?? ""} ${signalement.auteurNom ?? ""}`.trim()
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {signalement.description && (
-        <div className="admin-signalement-card__desc">{signalement.description}</div>
-      )}
-
-      {signalement.photoUrl && (
-        <img className="admin-signalement-card__photo" src={signalement.photoUrl} alt="Photo du signalement" />
-      )}
-
-      <div className="admin-signalement-card__footer">
-        <span className="admin-signalement-card__date">{date}</span>
-        <Select
-          className="admin-signalement-card__statut-select"
-          options={STATUTS.map(s => ({ value: s, label: STATUT_LABEL[s] }))}
-          value={signalement.statut}
-          onChange={(e) => onChangeStatut(signalement.id, e.target.value as StatutSignalement)}
-          disabled={isPending}
-          style={{ color: style.color, borderColor: `${style.color}55` }}
-        />
-      </div>
-    </AnimatedCard>
-  );
-};
-
-// ─────────────────────────────────────────
-// PAGE PRINCIPALE
-// ─────────────────────────────────────────
+// Statut ouvert par défaut : le plus actionnable.
+const FILTRES = { statut: "OUVERT", recherche: "" };
 
 export default function AdminSignalementsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { filtres, filtrer, reinitialiser, actifs } = useFiltresPersistants("admin-signalements", FILTRES);
+  const statut = STATUTS.find((s) => s === filtres.statut) ?? "OUVERT";
+  const requete = useSignalementsByStatut(statut);
+  const [enCours, setEnCours] = useState<ReadonlySet<number>>(new Set());
+  const [detailId, setDetailId] = useState<number | null>(null);
 
-  // Un statut doit toujours être sélectionné — le backend n'a pas de
-  // route "tous statuts confondus" (voir signalements.api.ts). OUVERT
-  // par défaut : le statut le plus actionnable au chargement.
-  const [filtreStatut, setFiltreStatut] = useState<StatutSignalement>("OUVERT");
-  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
+  const signalements = [...(requete.data ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const visibles = signalements.filter((s) =>
+    contient([typeDe(s), residenceDe(s), auteurDe(s), s.description], filtres.recherche));
+  const detail = signalements.find((s) => s.id === detailId);
 
-  const { data: signalements, isLoading, isError, error } = useSignalementsByStatut(filtreStatut);
-
-  // Détection des signalements réellement nouveaux (id jamais vu avant),
-  // pas juste "affiché pour la première fois" — un changement de filtre
-  // ou un refetch classique ne doit pas déclencher l'animation d'arrivée.
-  const seenIdsRef = useRef<Set<number> | null>(null);
-  const currentIds = new Set((signalements ?? []).map(s => s.id));
-  const newIds = seenIdsRef.current
-    ? new Set([...currentIds].filter(id => !seenIdsRef.current!.has(id)))
-    : new Set<number>();
-
-  useEffect(() => {
-    seenIdsRef.current = currentIds;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signalements]);
-
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
-
-  const handleChangeStatut = async (id: number, statut: StatutSignalement): Promise<void> => {
-    setPendingIds(prev => new Set(prev).add(id));
+  const changerStatut = async (id: number, nouveau: StatutSignalement): Promise<void> => {
+    setEnCours((avant) => new Set(avant).add(id));
     try {
-      await updateStatutSignalement(id, statut);
+      await updateStatutSignalement(id, nouveau);
+      toast.success("Statut du signalement mis à jour.");
       await queryClient.invalidateQueries({ queryKey: ["signalements"] });
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      console.error("BIDIWS — Erreur changement statut signalement", backendMessage ?? err);
+      console.error("BIDIWS — Erreur changement statut signalement", err);
       toast.error(extractErrorMessage(err, "Le changement de statut a échoué, réessayez."));
     } finally {
-      setPendingIds(prev => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
+      setEnCours((avant) => {
+        const apres = new Set(avant);
+        apres.delete(id);
+        return apres;
       });
     }
   };
 
-  const signalementsListe = [...(signalements ?? [])].sort((a, b) => b.id - a.id);
-  const backendMessage = isError && axios.isAxiosError<ApiError>(error) ? error.response?.data?.message : undefined;
+  const menu = (s: Signalement) => (
+    <ActionMenu
+      label={`Actions : ${typeDe(s)}, ${residenceDe(s)} (n° ${s.id})`}
+      busy={enCours.has(s.id)}
+      items={[
+        { label: "Voir le détail", onSelect: () => setDetailId(s.id) },
+        ...STATUTS.filter((x) => x !== s.statut).map((x) => ({
+          label: ACTIONS[x],
+          onSelect: () => void changerStatut(s.id, x),
+        })),
+      ]}
+    />
+  );
 
   return (
-    <div>
-      <div className="admin-signalements__header">
-        <h1 className="admin-signalements__title">Signalements</h1>
-        <p className="admin-signalements__subtitle">
-          {signalementsListe.length} signalement{signalementsListe.length > 1 ? "s" : ""} « {STATUT_LABEL[filtreStatut]} »
-        </p>
-      </div>
+    <div className="pilotage">
+      <PageHeader title="Signalements" subtitle="Du plus ancien au plus récent" />
 
-      <FilterGroup
-        className="admin-signalements__filters"
-        options={STATUTS.map(s => ({ value: s, label: STATUT_LABEL[s] }))}
-        value={filtreStatut}
-        onChange={setFiltreStatut}
-      />
+      <FilterBar
+        shown={visibles.length}
+        total={signalements.length}
+        active={actifs}
+        onReset={reinitialiser}
+      >
+        <FilterGroup<StatutSignalement>
+          options={STATUTS.map((s) => ({ value: s, label: AFFICHAGE_STATUT[s].libelle }))}
+          value={statut}
+          onChange={(s) => filtrer({ statut: s })}
+        />
+        <Input label="Rechercher" type="search" placeholder="Résidence, auteur, description"
+          value={filtres.recherche} onChange={(e) => filtrer({ recherche: e.target.value })} />
+      </FilterBar>
 
-      {isError ? (
-        <div className="admin-signalements__empty">
-          {backendMessage ?? "Erreur lors du chargement des signalements."}
-        </div>
-      ) : signalementsListe.length === 0 ? (
-        <div className="admin-signalements__empty">
-          {`Aucun signalement avec le statut « ${STATUT_LABEL[filtreStatut]} ».`}
-        </div>
+      {requete.isLoading ? (
+        <LoadingState layout="page" label="Chargement des signalements…" />
+      ) : requete.isLoadingError ? (
+        <ErrorState
+          message={extractErrorMessage(requete.error, "Impossible de charger les signalements.")}
+          onRetry={() => reessayer(requete)}
+        />
+      ) : signalements.length === 0 ? (
+        <EmptyState title={`Aucun signalement avec le statut « ${AFFICHAGE_STATUT[statut].libelle} ».`} />
+      ) : visibles.length === 0 ? (
+        <EmptyState title="Aucun signalement ne correspond à cette recherche." />
       ) : (
-        <div className="admin-signalements__list">
-          {signalementsListe.map((s, i) => (
-            <SignalementCard
-              key={s.id}
-              signalement={s}
-              index={i}
-              isPending={pendingIds.has(s.id)}
-              isNew={newIds.has(s.id)}
-              onChangeStatut={handleChangeStatut}
-            />
-          ))}
-        </div>
+        <DataTable
+          label="Signalements"
+          rows={visibles}
+          rowKey={(s) => s.id}
+          columns={[
+            {
+              key: "signalement",
+              header: "Signalement",
+              cell: (s) => (
+                <>
+                  {typeDe(s)}
+                  {s.description && <span className="pilotage__second signalements__extrait">{s.description}</span>}
+                </>
+              ),
+            },
+            {
+              key: "residence",
+              header: "Résidence",
+              cell: (s) => (
+                <>
+                  {residenceDe(s)}
+                  <span className="pilotage__second">{auteurDe(s)}</span>
+                </>
+              ),
+            },
+            {
+              key: "date",
+              header: "Reçu le",
+              cell: (s) => formatDateHeure(s.createdAt, undefined, "Date inconnue"),
+            },
+            { key: "statut", header: "Statut", cell: (s) => <StatutBadge statut={s.statut} /> },
+          ]}
+          actions={menu}
+        />
+      )}
+
+      {detail && (
+        <Modal onClose={() => setDetailId(null)} title={`${typeDe(detail)} — ${residenceDe(detail)}`} maxWidth={600}>
+          <div className="pilotage-form">
+            <p className="pilotage-form__note">
+              {auteurDe(detail)} · {formatDateHeure(detail.createdAt, undefined, "Date inconnue")}
+            </p>
+            <p className="signalements__description">{detail.description || "Aucune description."}</p>
+            {detail.photoUrl && (
+              <img className="signalements__photo" src={detail.photoUrl} alt="Photo jointe au signalement" />
+            )}
+            <div><StatutBadge statut={detail.statut} /></div>
+          </div>
+        </Modal>
       )}
     </div>
   );

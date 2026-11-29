@@ -67,7 +67,7 @@ export function Toast({ id, variant = "info", message, duration = 4000, onDismis
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: 40, scale: 0.95 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      role="status"
+      role={variant === "error" ? "alert" : "status"}
     >
       <span className="ui-toast__icon">{ICONS[variant]}</span>
       <span className="ui-toast__message">{message}</span>

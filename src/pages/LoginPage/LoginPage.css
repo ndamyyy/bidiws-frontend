@@ -268,77 +268,6 @@
   margin-bottom: 24px;
 }
 
-/* ── Rôles ── */
-.login__roles {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 20px;
-}
-
-.login__role-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-subtle);
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  transition: all var(--t-fast) var(--ease-smooth);
-  width: 100%;
-}
-.login__role-btn:hover {
-  border-color: var(--border-default);
-  background: var(--bg-card);
-}
-.login__role-btn--active {
-  border-color: var(--signal);
-  background: var(--signal-dim-05);
-  box-shadow: 0 0 30px rgba(57, 255, 140, 0.05);
-}
-
-.login__role-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.login__role-info { flex: 1; }
-.login__role-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-.login__role-btn--active .login__role-label { color: var(--text-primary); }
-.login__role-desc {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-@media (min-width: 768px) {
-  .login__role-btn { padding: 13px 16px; gap: 14px; }
-  .login__role-icon { width: 42px; height: 42px; }
-  .login__role-label { font-size: 14px; }
-  .login__role-desc { font-size: 12px; }
-}
-
-.login__role-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--signal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 /* ── Champs ── */
 .login__fields {
   display: flex;
@@ -379,6 +308,16 @@
   padding: 10px 14px;
   font-size: 13px;
   color: var(--critical);
+  margin-bottom: 12px;
+}
+
+.login__info {
+  background: color-mix(in srgb, var(--alert) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--alert) 30%, transparent);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-primary);
   margin-bottom: 12px;
 }
 
