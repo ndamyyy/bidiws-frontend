@@ -5,6 +5,7 @@
 
 import apiClient from "./axios";
 import type { Signalement, SignalementRequest, StatutSignalement } from "../types";
+import type { OptionsEnvoi } from "./compteAttendu";
 
 // ─────────────────────────────────────────
 // CRÉER UN SIGNALEMENT
@@ -14,9 +15,10 @@ import type { Signalement, SignalementRequest, StatutSignalement } from "../type
 // ─────────────────────────────────────────
 
 export const createSignalement = async (
-  data: SignalementRequest
+  data: SignalementRequest,
+  options?: OptionsEnvoi
 ): Promise<Signalement> => {
-  const response = await apiClient.post<Signalement>("/signalements", data);
+  const response = await apiClient.post<Signalement>("/signalements", data, options);
   return response.data;
 };
 

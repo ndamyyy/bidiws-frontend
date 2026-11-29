@@ -12,6 +12,8 @@ import type {
 import { effacerSession, getRefreshToken, getToken, setTokens } from "./tokenStorage";
 import { signalerSessionExpiree } from "./sessionExpiree";
 import type { AuthResponse } from "../types";
+import { SessionDifferenteError } from "./compteAttendu";
+import { lireChargeJeton, lireSujetJeton } from "../utils/jeton";
 
 // ─────────────────────────────────────────
 // CONSTANTES
@@ -80,13 +82,8 @@ const renouvelerSession = (tokenPerime: string | null): Promise<string | null> =
 };
 
 const estExpire = (jwt: string): boolean => {
-  try {
-    const payload = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload)) as { exp: number };
-    return exp * 1000 <= Date.now();
-  } catch {
-    return false;
-  }
+  const exp = lireChargeJeton(jwt)?.exp;
+  return typeof exp === "number" && exp * 1000 <= Date.now();
 };
 
 // Session définitivement perdue. Le nettoyage est attendu avant le
@@ -116,6 +113,11 @@ export const getTokenValide = async (): Promise<string | null> => {
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
     const token = await getToken();
+    // Contrôle fait sur le jeton qui va partir, y compris au rejeu après
+    // un 401 : un en-tête déjà présent ne suffit pas.
+    if (config.compteAttendu !== undefined && lireSujetJeton(token) !== config.compteAttendu) {
+      throw new SessionDifferenteError();
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
