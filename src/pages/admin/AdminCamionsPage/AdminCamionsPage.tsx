@@ -1,371 +1,256 @@
 // ============================================================
 // BIDIWS — AdminCamionsPage
 // Fichier : src/pages/admin/AdminCamionsPage/AdminCamionsPage.tsx
-// Liste + création + édition + désactivation des camions. villeId est
-// obligatoire (CamionRequestDto, @NotNull) — pas de select "optionnel"
-// comme envisagé au départ.
+// Parc de camions : tableau, création et modification en fenêtre,
+// désactivation depuis le menu de la ligne. villeId est obligatoire
+// (CamionRequestDto, @NotNull).
 // ============================================================
 
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useCamions } from "../../../hooks/useCamions";
 import { useVilles } from "../../../hooks/useVilles";
-import { createCamion, updateCamion, desactiverCamion, type CamionRequest } from "../../../api/camions.api";
-import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
-import { Input } from "../../../components/ui/Input/Input";
-import { Select } from "../../../components/ui/Select/Select";
+import { useFiltresPersistants } from "../../../hooks/useFiltresPersistants";
 import { useToast } from "../../../hooks/useToast";
-import { extractErrorMessage } from "../../../utils/extractErrorMessage";
-import type { ApiError, Camion } from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
-import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
-import "./AdminCamionsPage.css";
-import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { createCamion, updateCamion, desactiverCamion, type CamionRequest } from "../../../api/camions.api";
+import { extractErrorMessage } from "../../../utils/extractErrorMessage";
+import { contient } from "../../../utils/recherche";
 import { reessayer } from "../../../utils/reessayer";
+import { ActionMenu } from "../../../components/ui/ActionMenu/ActionMenu";
+import { Badge } from "../../../components/ui/Badge/Badge";
+import { Button } from "../../../components/ui/Button/Button";
+import { Checkbox } from "../../../components/ui/Checkbox/Checkbox";
+import { DataTable } from "../../../components/ui/DataTable/DataTable";
+import { EmptyState } from "../../../components/ui/EmptyState/EmptyState";
+import { ErrorState } from "../../../components/ui/ErrorState/ErrorState";
+import { FilterBar } from "../../../components/ui/FilterBar/FilterBar";
+import { Input } from "../../../components/ui/Input/Input";
+import { LoadingState } from "../../../components/ui/LoadingState/LoadingState";
+import { Modal } from "../../../components/ui/Modal/Modal";
+import { PageHeader } from "../../../components/ui/PageHeader/PageHeader";
+import { Select } from "../../../components/ui/Select/Select";
+import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
+import type { Camion } from "../../../types";
+import "../../../components/pilotage/pilotage.css";
 
 // ─────────────────────────────────────────
-// FORMULAIRE (partagé création + édition)
+// FORMULAIRE (création et modification)
 // ─────────────────────────────────────────
 
-interface CamionFormValues {
-  immatriculation : string;
-  modele          : string;
-  typeBenne       : string;
-  capaciteTonnes  : string;
-  villeId         : string;
-  gpsActif        : boolean;
-  capteurBenne    : boolean;
-}
-
-const emptyValues: CamionFormValues = {
-  immatriculation: "",
-  modele: "",
-  typeBenne: "",
-  capaciteTonnes: "",
-  villeId: "",
-  gpsActif: false,
-  capteurBenne: false,
-};
-
-const valuesFromCamion = (c: Camion): CamionFormValues => ({
-  immatriculation: c.immatriculation,
-  modele: c.modele ?? "",
-  typeBenne: c.typeBenne ?? "",
-  capaciteTonnes: c.capaciteTonnes != null ? String(c.capaciteTonnes) : "",
-  villeId: c.villeId !== undefined ? String(c.villeId) : "",
-  gpsActif: c.gpsActif,
-  capteurBenne: c.capteurBenne,
+const valeursDe = (c?: Camion) => ({
+  immatriculation: c?.immatriculation ?? "",
+  modele: c?.modele ?? "",
+  typeBenne: c?.typeBenne ?? "",
+  capaciteTonnes: c?.capaciteTonnes != null ? String(c.capaciteTonnes) : "",
+  villeId: c?.villeId !== undefined ? String(c.villeId) : "",
+  gpsActif: c?.gpsActif ?? false,
+  capteurBenne: c?.capteurBenne ?? false,
 });
 
-const CamionForm = ({
-  initialValues,
-  onSubmit,
-  onCancel,
-  submitLabel,
+function ModaleCamion({
+  camion, onEnregistrer, onClose,
 }: {
-  initialValues : CamionFormValues;
-  onSubmit      : (data: CamionRequest) => Promise<void>;
-  onCancel      : () => void;
-  submitLabel   : string;
-}) => {
-  const { data: villes, isLoading: isLoadingVilles } = useVilles();
+  camion?: Camion;
+  onEnregistrer: (data: CamionRequest) => Promise<void>;
+  onClose: () => void;
+}) {
+  const requeteVilles = useVilles();
+  const [valeurs, setValeurs] = useState(() => valeursDe(camion));
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const changer = <K extends keyof typeof valeurs>(cle: K, valeur: (typeof valeurs)[K]) =>
+    setValeurs((avant) => ({ ...avant, [cle]: valeur }));
 
-  const [values, setValues] = useState<CamionFormValues>(initialValues);
-  const [error, setError] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-  const handleSubmit = async (e: FormEvent): Promise<void> => {
+  const soumettre = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    setError("");
-
-    if (!values.immatriculation.trim()) {
-      setError("L'immatriculation est obligatoire.");
+    setErreur("");
+    if (!valeurs.immatriculation.trim()) {
+      setErreur("L'immatriculation est obligatoire.");
       return;
     }
-    if (!values.villeId) {
-      setError("La ville est obligatoire.");
+    if (!valeurs.villeId) {
+      setErreur("La ville est obligatoire.");
       return;
     }
-
-    setIsSubmitting(true);
+    setEnvoi(true);
     try {
-      await onSubmit({
-        immatriculation: values.immatriculation.trim(),
-        modele: values.modele.trim() || undefined,
-        typeBenne: values.typeBenne.trim() || undefined,
-        capaciteTonnes: values.capaciteTonnes ? Number(values.capaciteTonnes) : undefined,
-        gpsActif: values.gpsActif,
-        capteurBenne: values.capteurBenne,
-        villeId: Number(values.villeId),
+      await onEnregistrer({
+        immatriculation: valeurs.immatriculation.trim(),
+        modele: valeurs.modele.trim() || undefined,
+        typeBenne: valeurs.typeBenne.trim() || undefined,
+        capaciteTonnes: valeurs.capaciteTonnes ? Number(valeurs.capaciteTonnes) : undefined,
+        gpsActif: valeurs.gpsActif,
+        capteurBenne: valeurs.capteurBenne,
+        villeId: Number(valeurs.villeId),
       });
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      setError(backendMessage ?? "Erreur lors de l'enregistrement du camion.");
-    } finally {
-      setIsSubmitting(false);
+      setErreur(extractErrorMessage(err, "Erreur lors de l'enregistrement du camion."));
+      setEnvoi(false);
     }
   };
 
   return (
-    <form className="admin-camions__form" onSubmit={handleSubmit}>
-      {error && <div className="admin-camions__error">{error}</div>}
-
-      <div className="admin-camions__grid">
-        <Input
-          label="Immatriculation"
-          type="text"
-          value={values.immatriculation}
-          onChange={(e) => setValues(v => ({ ...v, immatriculation: e.target.value }))}
-          placeholder="AB-123-CD"
-        />
-
-        <Input
-          label="Modèle (optionnel)"
-          type="text"
-          value={values.modele}
-          onChange={(e) => setValues(v => ({ ...v, modele: e.target.value }))}
-        />
-
-        <Input
-          label="Type de benne (optionnel)"
-          type="text"
-          value={values.typeBenne}
-          onChange={(e) => setValues(v => ({ ...v, typeBenne: e.target.value }))}
-        />
-
-        <Input
-          label="Capacité (tonnes, optionnel)"
-          type="number"
-          min="0"
-          step="0.1"
-          value={values.capaciteTonnes}
-          onChange={(e) => setValues(v => ({ ...v, capaciteTonnes: e.target.value }))}
-        />
-
-        <Select
-          label="Ville"
-          placeholder="Sélectionner..."
-          options={(villes ?? []).map(v => ({ value: String(v.id), label: v.nom }))}
-          value={values.villeId}
-          onChange={(e) => setValues(v => ({ ...v, villeId: e.target.value }))}
-          disabled={isLoadingVilles}
-        />
-
-        <div className="admin-camions__field admin-camions__field--checkboxes">
-          <label className="admin-camions__checkbox-label">
-            <input
-              type="checkbox"
-              checked={values.gpsActif}
-              onChange={(e) => setValues(v => ({ ...v, gpsActif: e.target.checked }))}
-            />
-            GPS actif
-          </label>
-          <label className="admin-camions__checkbox-label">
-            <input
-              type="checkbox"
-              checked={values.capteurBenne}
-              onChange={(e) => setValues(v => ({ ...v, capteurBenne: e.target.checked }))}
-            />
-            Capteur de benne
-          </label>
+    <Modal onClose={onClose} title={camion ? `Modifier ${camion.immatriculation}` : "Ajouter un camion"} maxWidth={600}>
+      <form className="pilotage-form" onSubmit={soumettre} noValidate>
+        {erreur && <p className="pilotage-form__erreur" role="alert">{erreur}</p>}
+        {requeteVilles.isLoadingError && (
+          <ErrorState message="Impossible de charger les villes." onRetry={() => reessayer(requeteVilles)} />
+        )}
+        <div className="pilotage-form__grille">
+          <Input label="Immatriculation" required placeholder="AB-123-CD"
+            value={valeurs.immatriculation} onChange={(e) => changer("immatriculation", e.target.value)} />
+          <Select label="Ville" required placeholder="Sélectionner..."
+            options={(requeteVilles.data ?? []).map((v) => ({ value: String(v.id), label: v.nom }))}
+            value={valeurs.villeId} disabled={requeteVilles.isLoading}
+            onChange={(e) => changer("villeId", e.target.value)} />
+          <Input label="Modèle (optionnel)" value={valeurs.modele}
+            onChange={(e) => changer("modele", e.target.value)} />
+          <Input label="Type de benne (optionnel)" value={valeurs.typeBenne}
+            onChange={(e) => changer("typeBenne", e.target.value)} />
+          <Input label="Capacité (tonnes, optionnel)" type="number" min="0" step="0.1"
+            value={valeurs.capaciteTonnes} onChange={(e) => changer("capaciteTonnes", e.target.value)} />
         </div>
-      </div>
-
-      <div className="admin-camions__form-actions">
-        <button type="button" className="admin-camions__cancel" onClick={onCancel}>
-          Annuler
-        </button>
-        <button className="admin-camions__submit" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Enregistrement..." : submitLabel}
-        </button>
-      </div>
-    </form>
+        <Checkbox label="GPS actif" checked={valeurs.gpsActif}
+          onChange={(e) => changer("gpsActif", e.target.checked)} />
+        <Checkbox label="Capteur de benne" checked={valeurs.capteurBenne}
+          onChange={(e) => changer("capteurBenne", e.target.checked)} />
+        <div className="pilotage-form__boutons">
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="submit" loading={envoi}>{camion ? "Enregistrer les modifications" : "Créer le camion"}</Button>
+        </div>
+      </form>
+    </Modal>
   );
-};
+}
 
 // ─────────────────────────────────────────
-// LIGNE CAMION
+// PAGE
 // ─────────────────────────────────────────
 
-const CamionRow = ({
-  camion,
-  isEditing,
-  isPending,
-  onToggleEdit,
-  onSubmitEdit,
-  onDesactiver,
-}: {
-  camion       : Camion;
-  isEditing    : boolean;
-  isPending    : boolean;
-  onToggleEdit : () => void;
-  onSubmitEdit : (data: CamionRequest) => Promise<void>;
-  onDesactiver : (id: number) => void;
-}) => {
-  return (
-    <div className="admin-camion-row">
-      <div className="admin-camion-row__header">
-        <div className="admin-camion-row__info">
-          <div className="admin-camion-row__immat">{camion.immatriculation}</div>
-          <div className="admin-camion-row__meta">
-            {camion.modele ?? "—"}{camion.typeBenne ? ` · ${camion.typeBenne}` : ""}
-            {camion.capaciteTonnes != null ? ` · ${camion.capaciteTonnes} t` : ""}
-            {camion.villeNom ? ` · ${camion.villeNom}` : ""}
-          </div>
-          <div className="admin-camion-row__badges">
-            {camion.gpsActif && <span className="admin-camion-row__badge">GPS</span>}
-            {camion.capteurBenne && <span className="admin-camion-row__badge">Capteur</span>}
-          </div>
-        </div>
-
-        <div className="admin-camion-row__right">
-          <ActifBadge actif={camion.actif} />
-          <button className="admin-camion-row__action" onClick={onToggleEdit}>
-            {isEditing ? "Fermer" : "Modifier"}
-          </button>
-          {camion.actif && (
-            <button
-              className="admin-camion-row__action admin-camion-row__action--desactiver"
-              onClick={() => onDesactiver(camion.id)}
-              disabled={isPending}
-            >
-              {isPending ? "…" : "Désactiver"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {isEditing && (
-        <CamionForm
-          initialValues={valuesFromCamion(camion)}
-          onSubmit={onSubmitEdit}
-          onCancel={onToggleEdit}
-          submitLabel="Enregistrer les modifications"
-        />
-      )}
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────
-// PAGE PRINCIPALE
-// ─────────────────────────────────────────
+const FILTRES = { recherche: "", etat: "" };
 
 export default function AdminCamionsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const confirmer = useConfirm();
-  const requeteCamions = useCamions();
-  const { data: camions, isLoading } = requeteCamions;
+  const requete = useCamions();
+  const { filtres, filtrer, reinitialiser, actifs } = useFiltresPersistants("admin-camions", FILTRES);
+  /** "nouveau", l'identifiant du camion modifié, ou rien. */
+  const [fenetre, setFenetre] = useState<"nouveau" | number | null>(null);
+  const [enCours, setEnCours] = useState<ReadonlySet<number>>(new Set());
 
-  const [createOpen, setCreateOpen] = useState<boolean>(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
+  const camions = [...(requete.data ?? [])].sort((a, b) => b.id - a.id);
+  const visibles = camions.filter((c) =>
+    contient([c.immatriculation, c.modele, c.typeBenne, c.villeNom], filtres.recherche) &&
+    (filtres.etat === "" || (filtres.etat === "actif") === c.actif));
+  const modifie = camions.find((c) => c.id === fenetre);
 
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
-
-  if (requeteCamions.isLoadingError) {
-    return (
-      <div>
-        <div className="admin-camions__header">
-          <h1 className="admin-camions__title">Camions</h1>
-        </div>
-        <EtatErreur message="Impossible de charger les camions." onReessayer={() => reessayer(requeteCamions)} />
-      </div>
-    );
-  }
-
-  const camionsListe = [...(camions ?? [])].sort((a, b) => b.id - a.id);
-
-  const handleCreate = async (data: CamionRequest): Promise<void> => {
-    await createCamion(data);
-    toast.success("Camion créé.");
-    setCreateOpen(false);
+  const enregistrer = async (data: CamionRequest): Promise<void> => {
+    if (modifie) await updateCamion(modifie.id, data);
+    else await createCamion(data);
+    toast.success(modifie ? "Camion mis à jour." : "Camion créé.");
+    setFenetre(null);
     await queryClient.invalidateQueries({ queryKey: ["camions"] });
   };
 
-  const handleUpdate = async (id: number, data: CamionRequest): Promise<void> => {
-    await updateCamion(id, data);
-    toast.success("Camion mis à jour.");
-    setEditingId(null);
-    await queryClient.invalidateQueries({ queryKey: ["camions"] });
-  };
-
-  const handleDesactiver = async (id: number): Promise<void> => {
-    const immat = camions?.find(c => c.id === id)?.immatriculation;
+  const desactiver = async (camion: Camion): Promise<void> => {
     const accord = await confirmer({
-      titre: `Désactiver le camion ${immat} ?`,
+      titre: `Désactiver le camion ${camion.immatriculation} ?`,
       message: "L'application ne permet pas de le réactiver ensuite.",
       libelleAction: "Désactiver",
     });
     if (!accord) return;
-    setPendingIds(prev => new Set(prev).add(id));
+    setEnCours((avant) => new Set(avant).add(camion.id));
     try {
-      await desactiverCamion(id);
+      await desactiverCamion(camion.id);
       toast.success("Camion désactivé.");
       await queryClient.invalidateQueries({ queryKey: ["camions"] });
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      console.error("BIDIWS — Erreur désactivation camion", backendMessage ?? err);
+      console.error("BIDIWS — Erreur désactivation camion", err);
       toast.error(extractErrorMessage(err, "La désactivation du camion a échoué, réessayez."));
     } finally {
-      setPendingIds(prev => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
+      setEnCours((avant) => {
+        const apres = new Set(avant);
+        apres.delete(camion.id);
+        return apres;
       });
     }
   };
 
   return (
-    <div>
-      {/* ── En-tête ── */}
-      <div className="admin-camions__header">
-        <div>
-          <h1 className="admin-camions__title">Camions</h1>
-          <p className="admin-camions__subtitle">
-            {camionsListe.length} camion{camionsListe.length > 1 ? "s" : ""} enregistré{camionsListe.length > 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
+    <div className="pilotage">
+      <PageHeader title="Camions" actions={<Button onClick={() => setFenetre("nouveau")}>Ajouter un camion</Button>} />
 
-      {/* ── Création (accordéon) ── */}
-      <div className="admin-camions__create">
-        <button className="admin-camions__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
-          {createOpen ? "Fermer" : "Ajouter un camion"}
-        </button>
-        {createOpen && (
-          <div className="admin-camions__create-body">
-            <CamionForm
-              initialValues={emptyValues}
-              onSubmit={handleCreate}
-              onCancel={() => setCreateOpen(false)}
-              submitLabel="Créer le camion"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* ── Liste ── */}
-      {camionsListe.length === 0 ? (
-        <div className="admin-camions__list-empty">Aucun camion enregistré.</div>
+      {requete.isLoading ? (
+        <LoadingState layout="page" label="Chargement des camions…" />
+      ) : requete.isLoadingError ? (
+        <ErrorState message="Impossible de charger les camions." onRetry={() => reessayer(requete)} />
+      ) : camions.length === 0 ? (
+        <EmptyState title="Aucun camion enregistré." />
       ) : (
-        <div className="admin-camions__list">
-          {camionsListe.map(c => (
-            <CamionRow
-              key={c.id}
-              camion={c}
-              isEditing={editingId === c.id}
-              isPending={pendingIds.has(c.id)}
-              onToggleEdit={() => setEditingId(id => (id === c.id ? null : c.id))}
-              onSubmitEdit={(data) => handleUpdate(c.id, data)}
-              onDesactiver={handleDesactiver}
+        <>
+          <FilterBar shown={visibles.length} total={camions.length} active={actifs} onReset={reinitialiser}>
+            <Input label="Rechercher" type="search" placeholder="Immatriculation, modèle, ville"
+              value={filtres.recherche} onChange={(e) => filtrer({ recherche: e.target.value })} />
+            <Select label="État" placeholder="Tous"
+              options={[{ value: "actif", label: "Actifs" }, { value: "inactif", label: "Inactifs" }]}
+              value={filtres.etat} onChange={(e) => filtrer({ etat: e.target.value })} />
+          </FilterBar>
+
+          {visibles.length === 0 ? (
+            <EmptyState title="Aucun camion ne correspond à ces filtres." />
+          ) : (
+            <DataTable
+              label="Camions"
+              rows={visibles}
+              rowKey={(c) => c.id}
+              columns={[
+                {
+                  key: "immatriculation",
+                  header: "Immatriculation",
+                  cell: (c) => (
+                    <>
+                      {c.immatriculation}
+                      <span className="pilotage__second">
+                        {[c.modele, c.typeBenne, c.capaciteTonnes != null && `${c.capaciteTonnes} t`]
+                          .filter(Boolean).join(" · ") || "Modèle non renseigné"}
+                      </span>
+                    </>
+                  ),
+                },
+                { key: "ville", header: "Ville", cell: (c) => c.villeNom ?? "Non renseignée" },
+                {
+                  key: "equipement",
+                  header: "Équipement",
+                  cell: (c) => !c.gpsActif && !c.capteurBenne ? <span className="pilotage__calme">Aucun</span> : (
+                    <span className="pilotage__badges">
+                      {c.gpsActif && <Badge variant="info">GPS</Badge>}
+                      {c.capteurBenne && <Badge variant="info">Capteur</Badge>}
+                    </span>
+                  ),
+                },
+                { key: "etat", header: "État", cell: (c) => <ActifBadge actif={c.actif} /> },
+              ]}
+              actions={(c) => (
+                <ActionMenu
+                  label={`Actions pour ${c.immatriculation}`}
+                  busy={enCours.has(c.id)}
+                  items={[
+                    { label: "Modifier", onSelect: () => setFenetre(c.id) },
+                    ...(c.actif
+                      ? [{ label: "Désactiver", tone: "danger" as const, onSelect: () => void desactiver(c) }]
+                      : []),
+                  ]}
+                />
+              )}
             />
-          ))}
-        </div>
+          )}
+        </>
+      )}
+
+      {fenetre !== null && (fenetre === "nouveau" || modifie) && (
+        <ModaleCamion camion={modifie} onEnregistrer={enregistrer} onClose={() => setFenetre(null)} />
       )}
     </div>
   );

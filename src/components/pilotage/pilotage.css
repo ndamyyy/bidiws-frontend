@@ -1,0 +1,87 @@
+/* ============================================================
+   BIDIWS — Mise en page des écrans de pilotage
+   Fichier : src/components/pilotage/pilotage.css
+   ============================================================ */
+
+.pilotage {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.pilotage--etroit {
+  max-width: 760px;
+}
+
+.pilotage__section {
+  margin-top: var(--ds-space-6);
+}
+
+.pilotage__titre {
+  margin: 0 0 var(--ds-space-3);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-bold);
+  letter-spacing: normal;
+  color: var(--ds-text);
+}
+
+.pilotage__second {
+  display: block;
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-regular);
+  color: var(--ds-text-secondary);
+}
+
+.pilotage__calme {
+  color: var(--ds-text-muted);
+}
+
+.pilotage__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+}
+
+/* Le libellé d'avancement peut passer à la ligne dans une colonne
+   étroite ; la barre garde une largeur lisible. */
+.pilotage__progression {
+  min-width: 120px;
+}
+
+.pilotage__progression .ui-progress__label {
+  font-weight: var(--ds-weight-medium);
+}
+
+/* ─── Formulaires en panneau ─── */
+.pilotage-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+}
+
+.pilotage-form__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.pilotage-form__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-3);
+}
+
+.pilotage-form__erreur {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-danger-text);
+}
+
+.pilotage-form__note {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-text-secondary);
+}

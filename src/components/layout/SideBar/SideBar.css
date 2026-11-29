@@ -178,7 +178,9 @@
 }
 
 .sidebar__nav-item--active {
-  color: var(--accent-role);
+  /* La couleur de rôle seule est illisible pour certains rôles (marine du
+     syndic sur fond sombre) : on la mêle à la couleur du texte. */
+  color: color-mix(in srgb, var(--accent-role) 35%, var(--ds-text));
   font-weight: 600;
   background: color-mix(in srgb, var(--accent-role) 10%, transparent);
 }

@@ -1,35 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HashRouter } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AdminCamionsPage from "./AdminCamionsPage";
-import { ToastProvider } from "../../../context/ToastContext";
-import { ConfirmProvider } from "../../../context/ConfirmContext";
-import { useToast } from "../../../hooks/useToast";
+import { rendreEcran } from "../../../test/rendreEcran";
 import { echec, ok, simulerBackend } from "../../../test/backend";
 
 const CAMION = { id: 7, immatriculation: "AB-123-CD", gpsActif: true, capteurBenne: false, actif: true, villeId: 1 };
 const DESACTIVER = "PATCH /camions/7/desactiver";
 
-function Messages() {
-  const { toasts } = useToast();
-  return <ul>{toasts.map((t) => <li key={t.id}>{t.variant} : {t.message}</li>)}</ul>;
-}
-
-const ouvrir = () =>
-  render(
-    <HashRouter>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ToastProvider>
-          <ConfirmProvider>
-            <AdminCamionsPage />
-          </ConfirmProvider>
-          <Messages />
-        </ToastProvider>
-      </QueryClientProvider>
-    </HashRouter>
-  );
+const ouvrir = () => rendreEcran(<AdminCamionsPage />, { role: "ADMIN" });
+const focusSur = () => document.activeElement?.getAttribute("aria-label");
+const confirmerDesactivation = (dialogue: HTMLElement) =>
+  userEvent.click(within(dialogue).getByRole("button", { name: "Désactiver" }));
 
 const backendNominal = (desactivation = () => ok()) =>
   simulerBackend({
@@ -39,7 +21,8 @@ const backendNominal = (desactivation = () => ok()) =>
   });
 
 const demanderDesactivation = async () => {
-  await userEvent.click(await screen.findByRole("button", { name: "Désactiver" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Actions pour AB-123-CD" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Désactiver" }));
   return screen.getByRole("dialog", { name: "Désactiver le camion AB-123-CD ?" });
 };
 
@@ -68,7 +51,7 @@ describe("désactivation d'un camion", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(backend.nombre(DESACTIVER)).toBe(0);
-    expect(document.activeElement?.textContent).toBe("Désactiver");
+    expect(focusSur()).toBe("Actions pour AB-123-CD");
   });
 
   it("garde le focus clavier dans la fenêtre", async () => {
@@ -89,7 +72,7 @@ describe("désactivation d'un camion", () => {
     ouvrir();
     const dialogue = await demanderDesactivation();
 
-    await userEvent.click([...dialogue.querySelectorAll("button")].find((b) => b.textContent === "Désactiver")!);
+    await confirmerDesactivation(dialogue);
 
     await screen.findByText("success : Camion désactivé.");
     expect(backend.nombre(DESACTIVER)).toBe(1);
@@ -100,7 +83,7 @@ describe("désactivation d'un camion", () => {
     ouvrir();
     const dialogue = await demanderDesactivation();
 
-    await userEvent.click([...dialogue.querySelectorAll("button")].find((b) => b.textContent === "Désactiver")!);
+    await confirmerDesactivation(dialogue);
 
     await screen.findByText("error : Un chauffeur est affecté à ce camion");
     expect(screen.queryByText(/^success/)).toBeNull();

@@ -1,601 +1,322 @@
 // ============================================================
 // BIDIWS — AdminAppareilsIotPage
 // Fichier : src/pages/admin/AdminAppareilsIotPage/AdminAppareilsIotPage.tsx
-// Gestion des capteurs de benne / lecteurs RFID : liste + création +
-// désactivation + régénération de clé. Le rattachement (conteneur XOR
-// camion, exactement un des deux) est un choix indépendant du
-// typeAppareil — le backend n'impose aucun couplage entre les deux
-// (AppareilIotService.appliquerRattachement).
+// Capteurs de benne et lecteurs RFID : tableau, création, import CSV,
+// désactivation et régénération de clé. Le rattachement (conteneur OU
+// camion, exactement un) est indépendant du type d'appareil.
 // ============================================================
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useAppareilsIot } from "../../../hooks/useAppareilsIot";
 import { useCamions } from "../../../hooks/useCamions";
 import { useResidences } from "../../../hooks/useResidences";
 import { useConteneursByResidence } from "../../../hooks/useConteneurs";
-import {
-  createAppareilIot,
-  desactiverAppareilIot,
-  importerAppareilsIotCsv,
-  regenererCleAppareilIot,
-} from "../../../api/appareils-iot.api";
-import { LoadingSpinner } from "../../../components/ui/LoadingSpinner/LoadingSpinner";
-import { Input } from "../../../components/ui/Input/Input";
-import { Select } from "../../../components/ui/Select/Select";
+import { useFiltresPersistants } from "../../../hooks/useFiltresPersistants";
 import { useToast } from "../../../hooks/useToast";
-import { extractErrorMessage } from "../../../utils/extractErrorMessage";
-import type {
-  ApiError,
-  AppareilIot,
-  AppareilIotCreeResponse,
-  AppareilIotImportResultat,
-  TypeAppareilIot,
-} from "../../../types";
 import { useConfirm } from "../../../hooks/useConfirm";
-import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
-import "./AdminAppareilsIotPage.css";
-import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
+import { createAppareilIot, desactiverAppareilIot, regenererCleAppareilIot } from "../../../api/appareils-iot.api";
+import { extractErrorMessage } from "../../../utils/extractErrorMessage";
+import { contient } from "../../../utils/recherche";
 import { reessayer } from "../../../utils/reessayer";
-
-// ─────────────────────────────────────────
-// LIBELLÉS
-// ─────────────────────────────────────────
+import { ActionMenu } from "../../../components/ui/ActionMenu/ActionMenu";
+import { Button } from "../../../components/ui/Button/Button";
+import { DataTable } from "../../../components/ui/DataTable/DataTable";
+import { EmptyState } from "../../../components/ui/EmptyState/EmptyState";
+import { ErrorState } from "../../../components/ui/ErrorState/ErrorState";
+import { FilterBar } from "../../../components/ui/FilterBar/FilterBar";
+import { Input } from "../../../components/ui/Input/Input";
+import { LoadingState } from "../../../components/ui/LoadingState/LoadingState";
+import { Modal } from "../../../components/ui/Modal/Modal";
+import { PageHeader } from "../../../components/ui/PageHeader/PageHeader";
+import { Select } from "../../../components/ui/Select/Select";
+import { ActifBadge } from "../../../components/ui/StatutBadge/StatutBadge";
+import type { AppareilIot, AppareilIotCreeResponse, TypeAppareilIot } from "../../../types";
+import { CleApiReveal, PanneauImport } from "./PanneauxCles";
+import "./AdminAppareilsIotPage.css";
+import "../../../components/pilotage/pilotage.css";
 
 const TYPE_LABEL: Record<TypeAppareilIot, string> = {
   CAPTEUR_BENNE: "Capteur de benne",
-  LECTEUR_RFID:  "Lecteur RFID",
+  LECTEUR_RFID: "Lecteur RFID",
 };
+const OPTIONS_TYPE = (Object.keys(TYPE_LABEL) as TypeAppareilIot[])
+  .map((t) => ({ value: t, label: TYPE_LABEL[t] }));
 
-type Rattachement = "CONTENEUR" | "CAMION";
+const rattachementDe = (a: AppareilIot): string =>
+  a.conteneurId ? `Conteneur ${a.conteneurCode}`
+  : a.camionId ? `Camion ${a.camionImmatriculation}`
+  : "Aucun rattachement";
 
-// ─────────────────────────────────────────
-// ENCART CLÉ API — révélation unique
-// ─────────────────────────────────────────
-
-const CleApiReveal = ({
-  cree,
-  onClose,
-}: {
-  cree   : AppareilIotCreeResponse;
-  onClose: () => void;
-}) => {
-  const [copied, setCopied] = useState<boolean>(false);
-  const [copyFailed, setCopyFailed] = useState<boolean>(false);
-  const keyRef = useRef<HTMLDivElement>(null);
-
-  const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(cree.cleApi);
-      setCopied(true);
-      setCopyFailed(false);
-    } catch {
-      // Copie automatique refusée par le navigateur (permissions) — on
-      // sélectionne le texte pour que l'utilisateur puisse Ctrl+C
-      // manuellement plutôt que de le laisser croire que ça a marché.
-      setCopyFailed(true);
-      const range = document.createRange();
-      if (keyRef.current) {
-        range.selectNodeContents(keyRef.current);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-    }
-  };
-
-  return (
-    <div className="admin-appareils-iot__reveal">
-      <div className="admin-appareils-iot__reveal-title">
-        Clé API générée pour « {cree.identifiantMateriel} »
-      </div>
-      <div className="admin-appareils-iot__reveal-warning">
-        Cette clé ne sera plus jamais affichée — copiez-la maintenant et
-        transmettez-la pour la configurer sur l'appareil physique.
-      </div>
-      <div className="admin-appareils-iot__reveal-key" ref={keyRef}>{cree.cleApi}</div>
-      {copyFailed && (
-        <div className="admin-appareils-iot__reveal-copy-error">
-          Copie automatique impossible — la clé est sélectionnée ci-dessus, copiez-la avec Ctrl+C.
-        </div>
-      )}
-      <div className="admin-appareils-iot__reveal-actions">
-        <button
-          className="admin-appareils-iot__reveal-copy"
-          onClick={handleCopy}
-          aria-label={copied ? "Clé API copiée" : "Copier la clé API"}
-        >
-          {copied ? "Copiée ✓" : "Copier"}
-        </button>
-        <button className="admin-appareils-iot__reveal-close" onClick={onClose}>
-          J'ai copié la clé, fermer
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────
-// IMPORT CSV — création en masse
-// Une ligne par appareil, mêmes champs que la création unitaire
-// (identifiantMateriel,typeAppareil,conteneurId,camionId). Les clés API
-// générées ne sont jamais affichées en tableau à l'écran (même prudence
-// que la création unitaire) : un fichier de résultat téléchargeable une
-// seule fois, à la place.
-// ─────────────────────────────────────────
-
-const ImportCsvPanel = ({ onImported }: { onImported: () => void }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isImporting, setIsImporting] = useState<boolean>(false);
-  const [importError, setImportError] = useState<string>("");
-  const [resultat, setResultat] = useState<AppareilIotImportResultat | null>(null);
-
-  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // permet de resélectionner le même fichier après un échec
-    if (!file) return;
-
-    setImportError("");
-    setResultat(null);
-    setIsImporting(true);
-    try {
-      const res = await importerAppareilsIotCsv(file);
-      setResultat(res);
-      onImported();
-    } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      setImportError(backendMessage ?? "Erreur lors de l'import du fichier.");
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
-  // Fichier téléchargeable une seule fois — pas d'affichage des clés à
-  // l'écran (URL.createObjectURL + clic programmatique, révoquée
-  // aussitôt, rien ne reste dans le DOM).
-  const handleTelechargerCles = (): void => {
-    if (!resultat || resultat.crees.length === 0) return;
-
-    const lignes = [
-      "identifiantMateriel,cleApi",
-      ...resultat.crees.map(c => `${c.identifiantMateriel},${c.cleApi}`),
-    ];
-    const blob = new Blob([lignes.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const lien = document.createElement("a");
-    lien.href = url;
-    lien.download = `appareils-iot-cles-${Date.now()}.csv`;
-    document.body.appendChild(lien);
-    lien.click();
-    lien.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,text/csv"
-        onChange={handleFileSelect}
-        style={{ display: "none" }}
-      />
-
-      <p className="admin-appareils-iot__import-hint">
-        Une ligne par appareil, en-tête obligatoire :
-        identifiantMateriel,typeAppareil,conteneurId,camionId (conteneurId
-        ou camionId laissé vide selon le rattachement).
-      </p>
-
-      {importError && <div className="admin-appareils-iot__error">{importError}</div>}
-
-      {!resultat && (
-        <button
-          className="admin-appareils-iot__submit"
-          type="button"
-          disabled={isImporting}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {isImporting ? "Import en cours..." : "Choisir un fichier CSV"}
-        </button>
-      )}
-
-      {resultat && (
-        <div className="admin-appareils-iot__import-resultat">
-          <div className="admin-appareils-iot__import-summary">
-            {resultat.crees.length} appareil{resultat.crees.length > 1 ? "s" : ""} créé
-            {resultat.crees.length > 1 ? "s" : ""}
-            {resultat.echecs.length > 0 &&
-              ` · ${resultat.echecs.length} échec${resultat.echecs.length > 1 ? "s" : ""}`}
-          </div>
-
-          {resultat.crees.length > 0 && (
-            <div className="admin-appareils-iot__reveal-warning">
-              Les clés API générées ne seront plus jamais affichées après
-              la fermeture de ce résumé — téléchargez-les maintenant.
-            </div>
-          )}
-
-          {resultat.echecs.length > 0 && (
-            <div className="admin-appareils-iot__import-echecs">
-              <div className="admin-appareils-iot__import-echecs-title">Lignes en échec</div>
-              {resultat.echecs.map((echec, i) => (
-                <div key={i} className="admin-appareils-iot__import-echec-row">
-                  <span className="admin-appareils-iot__import-echec-ligne">Ligne {echec.ligne}</span>
-                  <span className="admin-appareils-iot__import-echec-id">
-                    {echec.identifiantMateriel || "(identifiant manquant)"}
-                  </span>
-                  <span className="admin-appareils-iot__import-echec-raison">{echec.raison}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="admin-appareils-iot__reveal-actions">
-            {resultat.crees.length > 0 && (
-              <button className="admin-appareils-iot__reveal-copy" onClick={handleTelechargerCles}>
-                Télécharger les clés ({resultat.crees.length})
-              </button>
-            )}
-            <button className="admin-appareils-iot__reveal-close" onClick={() => setResultat(null)}>
-              Fermer le résumé
-            </button>
-          </div>
-        </div>
-      )}
-    </>
-  );
-};
-
-// ─────────────────────────────────────────
-// LIGNE APPAREIL
-// ─────────────────────────────────────────
-
-const AppareilRow = ({
-  appareil,
-  isPending,
-  onDesactiver,
-  onRegenererCle,
-}: {
-  appareil      : AppareilIot;
-  isPending     : boolean;
-  onDesactiver  : (id: number) => void;
-  onRegenererCle: (id: number) => void;
-}) => {
-  const rattachement = appareil.conteneurId
-    ? `Conteneur ${appareil.conteneurCode}`
-    : appareil.camionId
-      ? `Camion ${appareil.camionImmatriculation}`
-      : "Aucun rattachement";
-
-  return (
-    <div className="admin-appareil-iot-row">
-      <div className="admin-appareil-iot-row__info">
-        <div className="admin-appareil-iot-row__id">{appareil.identifiantMateriel}</div>
-        <div className="admin-appareil-iot-row__meta">
-          {TYPE_LABEL[appareil.typeAppareil]} · {rattachement}
-        </div>
-      </div>
-
-      <div className="admin-appareil-iot-row__right">
-        <ActifBadge actif={appareil.actif} />
-
-        <button
-          className="admin-appareil-iot-row__action admin-appareil-iot-row__action--regenerer"
-          onClick={() => onRegenererCle(appareil.id)}
-          disabled={isPending}
-        >
-          {isPending ? "…" : "Régénérer la clé"}
-        </button>
-
-        {appareil.actif && (
-          <button
-            className="admin-appareil-iot-row__action admin-appareil-iot-row__action--desactiver"
-            onClick={() => onDesactiver(appareil.id)}
-            disabled={isPending}
-          >
-            {isPending ? "…" : "Désactiver"}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────
-// PAGE PRINCIPALE
-// ─────────────────────────────────────────
+const FILTRES = { recherche: "", type: "", etat: "" };
+const CLE_EN_ATTENTE = "Fermez d'abord la clé affichée : elle ne pourrait plus être récupérée.";
 
 export default function AdminAppareilsIotPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
-
-  const requeteAppareils = useAppareilsIot();
-  const { data: appareils, isLoading } = requeteAppareils;
   const confirmer = useConfirm();
-  const requeteCamions = useCamions();
-  const requeteResidences = useResidences();
-  const { data: camions, isLoading: isLoadingCamions } = requeteCamions;
-  const { data: residences, isLoading: isLoadingResidences } = requeteResidences;
+  const requete = useAppareilsIot();
+  const { filtres, filtrer, reinitialiser, actifs } = useFiltresPersistants("admin-appareils", FILTRES);
 
-  const [createOpen, setCreateOpen] = useState<boolean>(false);
-  const [importOpen, setImportOpen] = useState<boolean>(false);
-  const [identifiantMateriel, setIdentifiantMateriel] = useState<string>("");
-  const [typeAppareil, setTypeAppareil] = useState<TypeAppareilIot>("CAPTEUR_BENNE");
-  const [rattachement, setRattachement] = useState<Rattachement>("CONTENEUR");
-  const [residenceId, setResidenceId] = useState<string>("");
-  const [conteneurId, setConteneurId] = useState<string>("");
-  const [camionId, setCamionId] = useState<string>("");
-  const [createError, setCreateError] = useState<string>("");
-  const [isSubmittingCreate, setIsSubmittingCreate] = useState<boolean>(false);
+  const [creation, setCreation] = useState(false);
+  const [importOuvert, setImportOuvert] = useState(false);
+  const [cle, setCle] = useState<AppareilIotCreeResponse | null>(null);
+  const [enCours, setEnCours] = useState<ReadonlySet<number>>(new Set());
 
-  const requeteConteneurs = useConteneursByResidence(
-    residenceId ? Number(residenceId) : undefined
-  );
-  const { data: conteneurs, isLoading: isLoadingConteneurs } = requeteConteneurs;
+  const appareils = [...(requete.data ?? [])].sort((a, b) => b.id - a.id);
+  const visibles = appareils.filter((a) =>
+    contient([a.identifiantMateriel, rattachementDe(a)], filtres.recherche) &&
+    (!filtres.type || a.typeAppareil === filtres.type) &&
+    (!filtres.etat || (filtres.etat === "actif") === a.actif));
 
-  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
-  const [reveal, setReveal] = useState<AppareilIotCreeResponse | null>(null);
+  const rafraichir = () => queryClient.invalidateQueries({ queryKey: ["appareils-iot"] });
 
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
+  const marquer = (id: number, actif: boolean): void =>
+    setEnCours((avant) => {
+      const apres = new Set(avant);
+      if (actif) apres.add(id);
+      else apres.delete(id);
+      return apres;
+    });
 
-  if (requeteAppareils.isLoadingError) {
-    return (
-      <div>
-        <div className="admin-appareils-iot__header">
-          <h1 className="admin-appareils-iot__title">Appareils IoT</h1>
-        </div>
-        <EtatErreur message="Impossible de charger les appareils." onReessayer={() => reessayer(requeteAppareils)} />
-      </div>
-    );
-  }
-
-  const requetesRattachement = [requeteCamions, requeteResidences, requeteConteneurs];
-
-  const resetForm = (): void => {
-    setIdentifiantMateriel("");
-    setTypeAppareil("CAPTEUR_BENNE");
-    setRattachement("CONTENEUR");
-    setResidenceId("");
-    setConteneurId("");
-    setCamionId("");
-  };
-
-  const handleCreateSubmit = async (e: FormEvent): Promise<void> => {
-    e.preventDefault();
-    setCreateError("");
-
-    if (!identifiantMateriel.trim()) {
-      setCreateError("L'identifiant matériel est obligatoire.");
-      return;
-    }
-    if (rattachement === "CONTENEUR" && !conteneurId) {
-      setCreateError("Veuillez sélectionner un conteneur.");
-      return;
-    }
-    if (rattachement === "CAMION" && !camionId) {
-      setCreateError("Veuillez sélectionner un camion.");
-      return;
-    }
-
-    setIsSubmittingCreate(true);
-    try {
-      const cree = await createAppareilIot({
-        identifiantMateriel: identifiantMateriel.trim(),
-        typeAppareil,
-        conteneurId: rattachement === "CONTENEUR" ? Number(conteneurId) : undefined,
-        camionId: rattachement === "CAMION" ? Number(camionId) : undefined,
-      });
-      setReveal(cree);
-      resetForm();
-      setCreateOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ["appareils-iot"] });
-    } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      setCreateError(backendMessage ?? "Erreur lors de la création de l'appareil.");
-    } finally {
-      setIsSubmittingCreate(false);
-    }
-  };
-
-  const handleDesactiver = async (id: number): Promise<void> => {
-    const materiel = appareils?.find(a => a.id === id)?.identifiantMateriel;
+  const desactiver = async (a: AppareilIot): Promise<void> => {
     const accord = await confirmer({
-      titre: `Désactiver l'appareil ${materiel} ?`,
+      titre: `Désactiver l'appareil ${a.identifiantMateriel} ?`,
       message: "Sa clé API sera refusée : ses envois ne seront plus acceptés. L'application ne permet pas de le réactiver ensuite.",
       libelleAction: "Désactiver",
     });
     if (!accord) return;
-    setPendingIds(prev => new Set(prev).add(id));
+    marquer(a.id, true);
     try {
-      await desactiverAppareilIot(id);
+      await desactiverAppareilIot(a.id);
       toast.success("Appareil désactivé.");
-      await queryClient.invalidateQueries({ queryKey: ["appareils-iot"] });
+      await rafraichir();
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      console.error("BIDIWS — Erreur désactivation appareil IoT", backendMessage ?? err);
+      console.error("BIDIWS — Erreur désactivation appareil IoT", err);
       toast.error(extractErrorMessage(err, "La désactivation de l'appareil a échoué, réessayez."));
     } finally {
-      setPendingIds(prev => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      marquer(a.id, false);
     }
   };
 
-  const handleRegenererCle = async (id: number): Promise<void> => {
-    const materiel = appareils?.find(a => a.id === id)?.identifiantMateriel;
+  const regenerer = async (a: AppareilIot): Promise<void> => {
+    if (cle) {
+      toast.error(CLE_EN_ATTENTE);
+      return;
+    }
     const accord = await confirmer({
-      titre: `Régénérer la clé de ${materiel} ?`,
+      titre: `Régénérer la clé de ${a.identifiantMateriel} ?`,
       message: "L'ancienne clé cessera immédiatement de fonctionner. L'appareil devra être reconfiguré avec la nouvelle, affichée une seule fois.",
       libelleAction: "Régénérer la clé",
     });
     if (!accord) return;
-    setPendingIds(prev => new Set(prev).add(id));
+    marquer(a.id, true);
     try {
-      const cree = await regenererCleAppareilIot(id);
-      setReveal(cree);
+      setCle(await regenererCleAppareilIot(a.id));
     } catch (err) {
-      const backendMessage = axios.isAxiosError<ApiError>(err) ? err.response?.data?.message : undefined;
-      console.error("BIDIWS — Erreur régénération clé appareil IoT", backendMessage ?? err);
+      console.error("BIDIWS — Erreur régénération clé appareil IoT", err);
       toast.error(extractErrorMessage(err, "La régénération de la clé a échoué, réessayez."));
     } finally {
-      setPendingIds(prev => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      marquer(a.id, false);
     }
   };
 
-  const appareilsListe = [...(appareils ?? [])].sort((a, b) => b.id - a.id);
+  const pret = !requete.isLoading && !requete.isLoadingError;
 
   return (
-    <div>
-      {/* ── En-tête ── */}
-      <div className="admin-appareils-iot__header">
-        <div>
-          <h1 className="admin-appareils-iot__title">Appareils IoT</h1>
-          <p className="admin-appareils-iot__subtitle">
-            {appareilsListe.length} appareil{appareilsListe.length > 1 ? "s" : ""} enregistré
-            {appareilsListe.length > 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
+    <div className="pilotage">
+      <PageHeader
+        title="Appareils IoT"
+        actions={pret && (
+          <>
+            <Button variant="secondary" aria-expanded={importOuvert} disabled={importOuvert}
+              onClick={() => setImportOuvert(true)}>
+              Importer un fichier CSV
+            </Button>
+            <Button onClick={() => (cle ? toast.error(CLE_EN_ATTENTE) : setCreation(true))}>
+              Créer un appareil
+            </Button>
+          </>
+        )}
+      />
 
-      {/* ── Encart clé API (révélation unique) ── */}
-      {reveal && <CleApiReveal cree={reveal} onClose={() => setReveal(null)} />}
+      {cle && <CleApiReveal key={cle.cleApi} cree={cle} onClose={() => setCle(null)} />}
+      {importOuvert && <PanneauImport onImporte={() => void rafraichir()} onClose={() => setImportOuvert(false)} />}
 
-      {/* ── Création unitaire + import CSV, côte à côte ── */}
-      <div className="admin-appareils-iot__actions-row">
-        <div className="admin-appareils-iot__create">
-          <button className="admin-appareils-iot__create-toggle" onClick={() => setCreateOpen(o => !o)} aria-expanded={createOpen}>
-            Créer un appareil
-          </button>
-
-          {createOpen && (
-            <div className="admin-appareils-iot__create-body">
-              <form onSubmit={handleCreateSubmit}>
-                {createError && <div className="admin-appareils-iot__error">{createError}</div>}
-                {requetesRattachement.some(q => q.isLoadingError) && (
-                  <EtatErreur
-                    message="Impossible de charger les listes de rattachement."
-                    onReessayer={() => reessayer(...requetesRattachement)}
-                  />
-                )}
-
-                <div className="admin-appareils-iot__grid">
-                  <Input
-                    label="Identifiant matériel"
-                    type="text"
-                    value={identifiantMateriel}
-                    onChange={(e) => setIdentifiantMateriel(e.target.value)}
-                    placeholder="Ex. CAPT-RESID12-001"
-                  />
-
-                  <Select
-                    label="Type d'appareil"
-                    options={[
-                      { value: "CAPTEUR_BENNE", label: "Capteur de benne" },
-                      { value: "LECTEUR_RFID", label: "Lecteur RFID" },
-                    ]}
-                    value={typeAppareil}
-                    onChange={(e) => setTypeAppareil(e.target.value as TypeAppareilIot)}
-                  />
-
-                  <Select
-                    label="Rattachement"
-                    options={[
-                      { value: "CONTENEUR", label: "Conteneur" },
-                      { value: "CAMION", label: "Camion" },
-                    ]}
-                    value={rattachement}
-                    onChange={(e) => {
-                      setRattachement(e.target.value as Rattachement);
-                      setResidenceId("");
-                      setConteneurId("");
-                      setCamionId("");
-                    }}
-                  />
-
-                  {rattachement === "CONTENEUR" && (
-                    <>
-                      <Select
-                        label="Résidence"
-                        placeholder="Sélectionner..."
-                        options={(residences ?? []).map(r => ({ value: String(r.id), label: r.nom }))}
-                        value={residenceId}
-                        onChange={(e) => {
-                          setResidenceId(e.target.value);
-                          setConteneurId("");
-                        }}
-                        disabled={isLoadingResidences}
-                      />
-
-                      <Select
-                        label="Conteneur"
-                        placeholder={residenceId ? "Sélectionner..." : "Choisir une résidence d'abord"}
-                        options={(conteneurs ?? []).map(c => ({ value: String(c.id), label: c.code }))}
-                        value={conteneurId}
-                        onChange={(e) => setConteneurId(e.target.value)}
-                        disabled={!residenceId || isLoadingConteneurs}
-                      />
-                    </>
-                  )}
-
-                  {rattachement === "CAMION" && (
-                    <Select
-                      label="Camion"
-                      placeholder="Sélectionner..."
-                      options={(camions ?? []).map(c => ({ value: String(c.id), label: c.immatriculation }))}
-                      value={camionId}
-                      onChange={(e) => setCamionId(e.target.value)}
-                      disabled={isLoadingCamions}
-                    />
-                  )}
-                </div>
-
-                <button className="admin-appareils-iot__submit" type="submit" disabled={isSubmittingCreate}>
-                  {isSubmittingCreate ? "Création..." : "Créer l'appareil"}
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
-
-        <div className="admin-appareils-iot__create">
-          <button className="admin-appareils-iot__create-toggle" onClick={() => setImportOpen(o => !o)} aria-expanded={importOpen}>
-            Importer un fichier CSV
-          </button>
-
-          {importOpen && (
-            <div className="admin-appareils-iot__create-body">
-              <ImportCsvPanel onImported={() => queryClient.invalidateQueries({ queryKey: ["appareils-iot"] })} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Liste ── */}
-      {appareilsListe.length === 0 ? (
-        <div className="admin-appareils-iot__list-empty">Aucun appareil enregistré.</div>
+      {requete.isLoading ? (
+        <LoadingState layout="page" label="Chargement des appareils…" />
+      ) : requete.isLoadingError ? (
+        <ErrorState message="Impossible de charger les appareils." onRetry={() => reessayer(requete)} />
+      ) : appareils.length === 0 ? (
+        <EmptyState title="Aucun appareil enregistré." />
       ) : (
-        <div className="admin-appareils-iot__list">
-          {appareilsListe.map(a => (
-            <AppareilRow
-              key={a.id}
-              appareil={a}
-              isPending={pendingIds.has(a.id)}
-              onDesactiver={handleDesactiver}
-              onRegenererCle={handleRegenererCle}
+        <>
+          <FilterBar shown={visibles.length} total={appareils.length} active={actifs} onReset={reinitialiser}>
+            <Input label="Rechercher" type="search" placeholder="Identifiant, conteneur, camion"
+              value={filtres.recherche} onChange={(e) => filtrer({ recherche: e.target.value })} />
+            <Select label="Type" placeholder="Tous" options={OPTIONS_TYPE}
+              value={filtres.type} onChange={(e) => filtrer({ type: e.target.value })} />
+            <Select label="État" placeholder="Tous"
+              options={[{ value: "actif", label: "Actifs" }, { value: "inactif", label: "Inactifs" }]}
+              value={filtres.etat} onChange={(e) => filtrer({ etat: e.target.value })} />
+          </FilterBar>
+
+          {visibles.length === 0 ? (
+            <EmptyState title="Aucun appareil ne correspond à ces filtres." />
+          ) : (
+            <DataTable
+              label="Appareils IoT"
+              rows={visibles}
+              rowKey={(a) => a.id}
+              columns={[
+                {
+                  key: "appareil",
+                  header: "Appareil",
+                  cell: (a) => (
+                    <>
+                      {a.identifiantMateriel}
+                      <span className="pilotage__second">{TYPE_LABEL[a.typeAppareil]}</span>
+                    </>
+                  ),
+                },
+                { key: "rattachement", header: "Rattachement", cell: rattachementDe },
+                { key: "etat", header: "État", cell: (a) => <ActifBadge actif={a.actif} /> },
+              ]}
+              actions={(a) => (
+                <ActionMenu
+                  label={`Actions pour ${a.identifiantMateriel}`}
+                  busy={enCours.has(a.id)}
+                  items={[
+                    { label: "Régénérer la clé", onSelect: () => void regenerer(a) },
+                    ...(a.actif
+                      ? [{ label: "Désactiver", tone: "danger" as const, onSelect: () => void desactiver(a) }]
+                      : []),
+                  ]}
+                />
+              )}
             />
-          ))}
-        </div>
+          )}
+        </>
+      )}
+
+      {creation && (
+        <ModaleAppareil
+          onClose={() => setCreation(false)}
+          onCree={async (cree) => {
+            setCle(cree);
+            setCreation(false);
+            await rafraichir();
+          }}
+        />
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────
+// CRÉATION
+// ─────────────────────────────────────────
+
+type Rattachement = "CONTENEUR" | "CAMION";
+
+function ModaleAppareil({
+  onCree, onClose,
+}: {
+  onCree: (cree: AppareilIotCreeResponse) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [identifiant, setIdentifiant] = useState("");
+  const [typeAppareil, setTypeAppareil] = useState<TypeAppareilIot>("CAPTEUR_BENNE");
+  const [rattachement, setRattachement] = useState<Rattachement>("CONTENEUR");
+  const [residenceId, setResidenceId] = useState("");
+  const [conteneurId, setConteneurId] = useState("");
+  const [camionId, setCamionId] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+
+  const requeteCamions = useCamions();
+  const requeteResidences = useResidences();
+  const requeteConteneurs = useConteneursByResidence(residenceId ? Number(residenceId) : undefined);
+  const listes = [requeteCamions, requeteResidences, requeteConteneurs];
+
+  const soumettre = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setErreur("");
+    if (!identifiant.trim()) {
+      setErreur("L'identifiant matériel est obligatoire.");
+      return;
+    }
+    if (rattachement === "CONTENEUR" && !conteneurId) {
+      setErreur("Veuillez sélectionner un conteneur.");
+      return;
+    }
+    if (rattachement === "CAMION" && !camionId) {
+      setErreur("Veuillez sélectionner un camion.");
+      return;
+    }
+    setEnvoi(true);
+    try {
+      const cree = await createAppareilIot({
+        identifiantMateriel: identifiant.trim(),
+        typeAppareil,
+        conteneurId: rattachement === "CONTENEUR" ? Number(conteneurId) : undefined,
+        camionId: rattachement === "CAMION" ? Number(camionId) : undefined,
+      });
+      await onCree(cree);
+    } catch (err) {
+      setErreur(extractErrorMessage(err, "Erreur lors de la création de l'appareil."));
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose} title="Créer un appareil" maxWidth={600}>
+      <form className="pilotage-form" onSubmit={soumettre} noValidate>
+        {erreur && <p className="pilotage-form__erreur" role="alert">{erreur}</p>}
+        {listes.some((q) => q.isLoadingError) && (
+          <ErrorState message="Impossible de charger les listes de rattachement." onRetry={() => reessayer(...listes)} />
+        )}
+        <div className="pilotage-form__grille">
+          <Input label="Identifiant matériel" required placeholder="Ex. CAPT-RESID12-001"
+            value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} />
+          <Select label="Type d'appareil" required options={OPTIONS_TYPE} value={typeAppareil}
+            onChange={(e) => setTypeAppareil(e.target.value as TypeAppareilIot)} />
+          <Select label="Rattachement" required
+            options={[{ value: "CONTENEUR", label: "Conteneur" }, { value: "CAMION", label: "Camion" }]}
+            value={rattachement}
+            onChange={(e) => {
+              setRattachement(e.target.value as Rattachement);
+              setResidenceId("");
+              setConteneurId("");
+              setCamionId("");
+            }} />
+          {rattachement === "CONTENEUR" ? (
+            <>
+              <Select label="Résidence" required placeholder="Sélectionner..."
+                options={(requeteResidences.data ?? []).map((r) => ({ value: String(r.id), label: r.nom }))}
+                value={residenceId} disabled={requeteResidences.isLoading}
+                onChange={(e) => {
+                  setResidenceId(e.target.value);
+                  setConteneurId("");
+                }} />
+              <Select label="Conteneur" required
+                placeholder={residenceId ? "Sélectionner..." : "Choisir une résidence d'abord"}
+                options={(requeteConteneurs.data ?? []).map((c) => ({ value: String(c.id), label: c.code }))}
+                value={conteneurId} disabled={!residenceId || requeteConteneurs.isLoading}
+                onChange={(e) => setConteneurId(e.target.value)} />
+            </>
+          ) : (
+            <Select label="Camion" required placeholder="Sélectionner..."
+              options={(requeteCamions.data ?? []).map((c) => ({ value: String(c.id), label: c.immatriculation }))}
+              value={camionId} disabled={requeteCamions.isLoading}
+              onChange={(e) => setCamionId(e.target.value)} />
+          )}
+        </div>
+        <div className="pilotage-form__boutons">
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="submit" loading={envoi}>Créer l'appareil</Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

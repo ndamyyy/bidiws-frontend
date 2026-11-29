@@ -1,186 +1,164 @@
 // ============================================================
-// BIDIWS — TourneesPage (Syndic)
+// BIDIWS — TourneesPage (suivi des tournées)
 // Fichier : src/pages/syndic/TourneesPage/TourneesPage.tsx
 // ============================================================
+// Un tableau : progression et anomalies, les problèmes en tête. Le détail
+// des arrêts s'ouvre dans un panneau.
 
-import { useState }                          from "react";
-import { useQueryClient, useQueries }        from "@tanstack/react-query";
-import { useTournees }                       from "../../../hooks/useTournees";
-import { useTypesCollecte }                  from "../../../hooks/useCalendrierCollecte";
-import { getArretsByTournee }                from "../../../api/arrets.api";
-import { LoadingSpinner }                    from "../../../components/ui/LoadingSpinner/LoadingSpinner";
-import { TypeCollecteIcon }                  from "../../../components/ui/TypeCollecteIcon/TypeCollecteIcon";
-import { AnimatedCard }                      from "../../../components/ui/AnimatedCard/AnimatedCard";
-import { Button }                            from "../../../components/ui/Button/Button";
-import { useToast }                          from "../../../hooks/useToast";
-import { extractErrorMessage }               from "../../../utils/extractErrorMessage";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../../hooks/useAuth";
+import { useSuiviDuJour } from "../../../hooks/useSuiviDuJour";
+import { useArretsEnFile } from "../../../hooks/useArretsEnFile";
+import { useFiltresPersistants } from "../../../hooks/useFiltresPersistants";
+import { useToast } from "../../../hooks/useToast";
 import { validerArretOffline, OfflineQueuedError } from "../../../utils/offlineQueue";
-import type { Arret }                        from "../../../types";
+import { extractErrorMessage } from "../../../utils/extractErrorMessage";
+import { peutValiderArret } from "../../../utils/droits";
+import { estTraite, trierArrets } from "../../../utils/tourneeChauffeur";
+import { anomaliesTournee, trierSuivis, type SuiviTournee } from "../../../utils/surveillance";
+import { MODE_DETECTION_LABEL } from "../../../utils/passages";
+import { dateDuJourISO, formatDate, formatHeure, FORMAT_DATE_LONGUE } from "../../../utils/dates";
+import { Badge } from "../../../components/ui/Badge/Badge";
+import { Button } from "../../../components/ui/Button/Button";
+import { EmptyState } from "../../../components/ui/EmptyState/EmptyState";
+import { ErrorState } from "../../../components/ui/ErrorState/ErrorState";
+import { FilterBar } from "../../../components/ui/FilterBar/FilterBar";
+import { FilterGroup } from "../../../components/ui/FilterGroup/FilterGroup";
+import { LastChecked } from "../../../components/ui/LastChecked/LastChecked";
+import { List, ListRow } from "../../../components/ui/List/List";
+import { LoadingState } from "../../../components/ui/LoadingState/LoadingState";
+import { Modal } from "../../../components/ui/Modal/Modal";
+import { PageHeader } from "../../../components/ui/PageHeader/PageHeader";
 import { StatutBadge } from "../../../components/ui/StatutBadge/StatutBadge";
-import "./TourneesPage.css";
-import { dateDuJourISO, formatHeure } from "../../../utils/dates";
-import { EtatErreur } from "../../../components/ui/EtatErreur/EtatErreur";
-import { reessayer } from "../../../utils/reessayer";
+import { UnavailableState } from "../../../components/ui/UnavailableState/UnavailableState";
+import { TableauTournees } from "../../../components/pilotage/TableauTournees";
+import type { Arret } from "../../../types";
 
-// ─────────────────────────────────────────
-// ICÔNES
-// ─────────────────────────────────────────
+type Vue = "TOUTES" | "ANOMALIES" | "EN_COURS" | "TERMINEES";
 
-const IconCheck = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12"/>
-  </svg>
-);
+const FILTRES = { vue: "TOUTES" };
 
-const IconClock = ({ color }: { color: string }) => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-  </svg>
-);
+const correspond = (vue: string, s: SuiviTournee): boolean =>
+  vue === "ANOMALIES" ? anomaliesTournee(s).length > 0
+  : vue === "EN_COURS" ? s.tournee.statut === "EN_COURS"
+  : vue === "TERMINEES" ? s.tournee.statut === "TERMINEE"
+  : true;
 
-const IconTruck = ({ color }: { color: string }) => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="1" y="3" width="15" height="13"/>
-    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-    <circle cx="5.5" cy="18.5" r="2.5"/>
-    <circle cx="18.5" cy="18.5" r="2.5"/>
-  </svg>
-);
-
-const IconBolt = ({ color }: { color: string }) => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-  </svg>
-);
-
-// ─────────────────────────────────────────
-// SCORE CONFIANCE
-// ─────────────────────────────────────────
-
-const ScoreBadge = ({ score }: { score: number }) => {
-  const cls = score >= 80 ? "high" : score >= 50 ? "medium" : "low";
-  return (
-    <span className={`score-badge score-badge--${cls}`}>
-      <IconBolt color="currentColor" />
-      {score}%
-    </span>
-  );
-};
-
-// ─────────────────────────────────────────
-// ARRET ITEM
-// ─────────────────────────────────────────
-
-const ArretItem = ({
-  arret,
-  index,
-  isValidating,
-  onValider,
-}: {
-  arret       : Arret;
-  index       : number;
-  isValidating: boolean;
-  onValider   : (id: number) => void;
-}) => {
-  const isDone    = arret.statut === 'COLLECTE_CONFIRMEE';
-  const isEnCours = arret.statut === 'EN_APPROCHE' || arret.statut === 'COLLECTE_PROBABLE';
-
-  const stepClass = isDone
-    ? "arret-item__step--done"
-    : isEnCours
-    ? "arret-item__step--en-cours"
-    : "arret-item__step--pending";
-
-  return (
-    <div className={`arret-item ${isEnCours ? "arret-item--en-cours" : ""}`}>
-      {/* Étape */}
-      <div className={`arret-item__step ${stepClass}`}>
-        {isDone
-          ? <IconCheck color="#4caf50" />
-          : <span style={{ color: isEnCours ? "#f59e0b" : "#6b84a3" }}>{index + 1}</span>
-        }
-      </div>
-
-      {/* Info résidence */}
-      <div className="arret-item__info">
-        <div className="arret-item__name">{arret.residenceNom}</div>
-        <div className="arret-item__addr">{arret.residenceAdresse}</div>
-        {arret.typesConteneurs && (
-          <div className="arret-item__tags">
-            {arret.typesConteneurs.split(",").map((c, i) => (
-              <span key={i} className="arret-item__tag">{c.trim()}</span>
-            ))}
-          </div>
-        )}
-        {arret.heureCollecte && (
-          <div className="arret-item__time">
-            <IconClock color="#6b84a3" />
-            Collecté à {formatHeure(arret.heureCollecte)}
-            {arret.modeDetection && ` · via ${arret.modeDetection.replace("_", " ")}`}
-          </div>
-        )}
-        {arret.heureEstimee && !arret.heureCollecte && (
-          <div className="arret-item__time">
-            <IconClock color="#6b84a3" />
-            Estimé à {formatHeure(arret.heureEstimee)}
-          </div>
-        )}
-      </div>
-
-      {/* Droite */}
-      <div className="arret-item__right">
-        <StatutBadge statut={arret.statut} />
-        {arret.scoreConfiance > 0 && <ScoreBadge score={arret.scoreConfiance} />}
-        {arret.statut === 'EN_ATTENTE' && (
-          <Button
-            variant="primary"
-            size="sm"
-            loading={isValidating}
-            icon={<IconCheck color="currentColor" />}
-            onClick={() => onValider(arret.id)}
-          >
-            {isValidating ? "Validation..." : "Valider"}
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────
-// PAGE PRINCIPALE
-// ─────────────────────────────────────────
+const MESSAGE_IGNORE =
+  "Le serveur n'a pas enregistré la validation : la tournée ou l'arrêt a changé entre-temps. Liste actualisée.";
 
 export default function TourneesPage() {
+  const { utilisateur } = useAuth();
+  const suivi = useSuiviDuJour(utilisateur?.role);
+  const { filtres, filtrer, reinitialiser, actifs } = useFiltresPersistants("suivi-tournees", FILTRES);
+  const [detailId, setDetailId] = useState<number | null>(null);
+
+  const entete = (
+    <PageHeader
+      title="Suivi des tournées"
+      subtitle={
+        formatDate(dateDuJourISO(), FORMAT_DATE_LONGUE) +
+        (suivi.perimetre === "residences" ? " · arrêts de vos résidences" : "")
+      }
+    />
+  );
+
+  if (suivi.perimetre === "indisponible") {
+    return (
+      <div className="pilotage">
+        {entete}
+        <UnavailableState
+          title="Suivi des tournées indisponible pour votre rôle"
+          reason="Le serveur n'autorise pas votre rôle à consulter les tournées."
+        />
+      </div>
+    );
+  }
+
+  const tries = trierSuivis(suivi.suivis);
+  const visibles = tries.filter((s) => correspond(filtres.vue, s));
+  const detail = tries.find((s) => s.tournee.id === detailId);
+
+  return (
+    <div className="pilotage">
+      {entete}
+
+      {suivi.chargement ? (
+        <LoadingState layout="page" label="Chargement des tournées…" />
+      ) : suivi.echec ? (
+        <ErrorState message="Impossible de charger les tournées du jour." onRetry={suivi.reessayer} />
+      ) : (
+        <>
+          {suivi.incomplet && (
+            <ErrorState
+              message="Certaines données n'ont pas pu être chargées : le suivi est incomplet."
+              onRetry={suivi.reessayer}
+            />
+          )}
+
+          <FilterBar shown={visibles.length} total={tries.length} active={actifs} onReset={reinitialiser}>
+            <FilterGroup<Vue>
+              options={[
+                { value: "TOUTES", label: "Toutes" },
+                { value: "ANOMALIES", label: "Avec anomalie" },
+                { value: "EN_COURS", label: "En cours" },
+                { value: "TERMINEES", label: "Terminées" },
+              ]}
+              value={filtres.vue as Vue}
+              onChange={(vue) => filtrer({ vue })}
+            />
+          </FilterBar>
+
+          {tries.length === 0 ? (
+            !suivi.incomplet && <EmptyState title="Aucune tournée aujourd'hui." />
+          ) : visibles.length === 0 ? (
+            <EmptyState title="Aucune tournée ne correspond à ce filtre." />
+          ) : (
+            <TableauTournees
+              suivis={visibles}
+              actions={(s) => (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Détails de la tournée ${s.tournee.typeCollecteLibelle}, ${s.tournee.camionImmatriculation}`}
+                  onClick={() => setDetailId(s.tournee.id)}
+                >
+                  Détails
+                </Button>
+              )}
+            />
+          )}
+          <LastChecked at={suivi.verifieA} failed={suivi.actualisationEnEchec} />
+        </>
+      )}
+
+      {detail && <PanneauArrets suivi={detail} onClose={() => setDetailId(null)} />}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────
+// PANNEAU — Arrêts d'une tournée
+// ─────────────────────────────────────────
+
+function PanneauArrets({ suivi: { tournee, arrets }, onClose }: { suivi: SuiviTournee; onClose: () => void }) {
+  const { utilisateur } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [pendingArretIds, setPendingArretIds] = useState<Set<number>>(new Set());
+  const enFile = useArretsEnFile();
+  const [enCours, setEnCours] = useState<ReadonlySet<number>>(new Set());
+  // Le backend ignore toute modification d'une tournée close.
+  const active = tournee.statut === "EN_COURS" || tournee.statut === "PLANIFIEE";
 
-  const date = dateDuJourISO();
-
-  const requeteTournees = useTournees({ date });
-  const { data: tournees, isLoading: isLoadingTournees, isLoadingError: isErrorTournees } = requeteTournees;
-  const { data: typesCollecte } = useTypesCollecte();
-
-  // ── Arrêts de chaque tournée, une query par tournée (useQueries, pas
-  //    de hook dans une boucle .map()) ──
-  const arretsQueries = useQueries({
-    queries: (tournees ?? []).map(t => ({
-      queryKey: ["arrets", "tournee", t.id],
-      queryFn: () => getArretsByTournee(t.id),
-      enabled: !!tournees,
-    })),
-  });
-
-  // ── Valider un arrêt : appel serveur réel, puis invalide toutes les
-  //    queries d'arrêts (plus simple/sûr que de retrouver la tournée
-  //    précise contenant cet arrêt) ──
-  const handleValider = async (arretId: number): Promise<void> => {
-    setPendingArretIds(prev => new Set(prev).add(arretId));
+  const valider = async (arret: Arret): Promise<void> => {
+    setEnCours((avant) => new Set(avant).add(arret.id));
     try {
-      await validerArretOffline(arretId, 'COLLECTE_CONFIRMEE');
-      toast.success("Arrêt validé.");
-      await queryClient.invalidateQueries({ queryKey: ["arrets", "tournee"] });
+      const resultat = await validerArretOffline(arret.id, "COLLECTE_CONFIRMEE");
+      await queryClient.invalidateQueries({ queryKey: ["arrets"] });
+      // 200 même quand la demande est ignorée : seul le statut fait foi.
+      if (resultat.statut === "COLLECTE_CONFIRMEE") toast.success("Arrêt validé.");
+      else toast.error(MESSAGE_IGNORE);
     } catch (e) {
       if (e instanceof OfflineQueuedError) {
         toast.info("Pas de réseau — sera renvoyé automatiquement.");
@@ -189,115 +167,65 @@ export default function TourneesPage() {
         toast.error(extractErrorMessage(e, "La validation de l'arrêt a échoué, réessayez."));
       }
     } finally {
-      setPendingArretIds(prev => {
-        const next = new Set(prev);
-        next.delete(arretId);
-        return next;
+      setEnCours((avant) => {
+        const apres = new Set(avant);
+        apres.delete(arret.id);
+        return apres;
       });
     }
   };
 
-  if (isLoadingTournees) {
-    return <LoadingSpinner />;
-  }
-
-  // Sans ce garde, une requête en erreur (data: undefined) retombait
-  // silencieusement sur "Aucune tournée programmée" — indiscernable
-  // d'une vraie journée sans tournée, sans log console (pas un throw,
-  // ErrorBoundary ne le voit jamais) et sans message explicite.
-  if (isErrorTournees) {
-    return (
-      <div>
-        <div className="tournees__header">
-          <h1 className="tournees__title">Tournées du jour</h1>
-        </div>
-        <EtatErreur message="Impossible de charger les tournées." onReessayer={() => reessayer(requeteTournees)} />
-      </div>
-    );
-  }
-
-  const tourneesListe = tournees ?? [];
-
   return (
-    <div>
-      {/* ── En-tête ── */}
-      <div className="tournees__header">
-        <div>
-          <h1 className="tournees__title">Tournées du jour</h1>
-          <p className="tournees__subtitle">
-            {tourneesListe.length} tournée{tourneesListe.length > 1 ? "s" : ""} planifiée{tourneesListe.length > 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
-
-      {tourneesListe.length === 0 && (
-        <div style={{ padding: "24px 0", color: "var(--text-secondary)", fontSize: 13 }}>
-          Aucune tournée programmée aujourd'hui.
-        </div>
+    <Modal onClose={onClose} title={`Arrêts — ${tournee.typeCollecteLibelle}, ${tournee.camionImmatriculation}`} maxWidth={640}>
+      {!arrets ? (
+        <UnavailableState title="Arrêts indisponibles" reason="Les arrêts de cette tournée n'ont pas pu être chargés." />
+      ) : arrets.length === 0 ? (
+        <EmptyState title="Aucun arrêt sur cette tournée." />
+      ) : (
+        <List label="Arrêts de la tournée">
+          {trierArrets(arrets).map((a) => {
+            const attente = enFile.has(a.id) && !estTraite(a.statut);
+            return (
+              <ListRow
+                key={a.id}
+                leading={a.ordre}
+                title={a.residenceNom}
+                trailing={
+                  <>
+                    {attente ? <Badge variant="warning" dot>En attente d'envoi</Badge> : <StatutBadge statut={a.statut} />}
+                    {a.scoreConfiance > 0 && <Badge variant="neutral">Confiance {a.scoreConfiance} %</Badge>}
+                    {peutValiderArret(utilisateur?.role) && active && !estTraite(a.statut) && !attente && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={enCours.has(a.id)}
+                        aria-label={`Valider l'arrêt ${a.residenceNom}`}
+                        onClick={() => void valider(a)}
+                      >
+                        Valider
+                      </Button>
+                    )}
+                  </>
+                }
+              >
+                {a.typesConteneurs && <div>{a.typesConteneurs}</div>}
+                {a.heureCollecte && (
+                  <div>
+                    Collecté à {formatHeure(a.heureCollecte)}
+                    {a.modeDetection && ` · ${MODE_DETECTION_LABEL[a.modeDetection] ?? a.modeDetection}`}
+                  </div>
+                )}
+                {a.statut === "INCIDENT" && a.descriptionIncident && <div>{a.descriptionIncident}</div>}
+              </ListRow>
+            );
+          })}
+        </List>
       )}
-
-      {/* ── Tournées ── */}
-      {tourneesListe.map((t, i) => {
-        const arretsQuery    = arretsQueries[i];
-        const arretsListe    = arretsQuery?.data ?? [];
-        const isLoadingArret = arretsQuery?.isLoading ?? false;
-        const done  = arretsListe.filter(a => a.statut === 'COLLECTE_CONFIRMEE').length;
-        const total = arretsListe.length;
-        const typeCode = typesCollecte?.find(tc => tc.id === t.typeCollecteId)?.code;
-        return (
-          <AnimatedCard key={t.id} className="tournee-card" delay={i * 0.06} glow={false}>
-            {/* Header */}
-            <div className="tournee-card__head">
-              <div className="tournee-card__head-left">
-                <div className="tournee-card__type" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <TypeCollecteIcon code={typeCode} size={16} />
-                  {t.typeCollecteLibelle}
-                </div>
-                <div className="tournee-card__meta">
-                  <IconTruck color="#6b84a3" />
-                  {t.chauffeurPrenom} {t.chauffeurNom}
-                  &nbsp;·&nbsp; {t.camionImmatriculation}
-                  {t.zoneNom && <>&nbsp;·&nbsp; {t.zoneNom}</>}
-                </div>
-              </div>
-              <div className="tournee-card__head-right">
-                <span style={{ fontSize: 13, color: "var(--signal)", fontWeight: 700 }}>
-                  {arretsQuery?.data ? `${done}/${total} arrêts` : "Arrêts —"}
-                </span>
-                <StatutBadge statut={t.statut} />
-              </div>
-            </div>
-
-            {/* Arrêts */}
-            {arretsQuery?.isLoadingError ? (
-              <div style={{ padding: "0 22px" }}>
-                <EtatErreur
-                  message="Impossible de charger les arrêts de cette tournée."
-                  onReessayer={() => reessayer(arretsQuery)}
-                />
-              </div>
-            ) : arretsQuery?.data && total === 0 ? (
-              <div style={{ padding: "16px 22px", color: "var(--text-secondary)", fontSize: 13 }}>
-                Aucun arrêt sur cette tournée.
-              </div>
-            ) : isLoadingArret && arretsListe.length === 0 ? (
-              <div style={{ padding: "16px 22px", color: "var(--text-secondary)", fontSize: 13 }}>
-                Chargement des arrêts…
-              </div>
-            ) : (
-              arretsListe.map((arret, idx) => (
-                <ArretItem
-                  key={arret.id}
-                  arret={arret}
-                  index={idx}
-                  isValidating={pendingArretIds.has(arret.id)}
-                  onValider={handleValider}
-                />
-              ))
-            )}
-          </AnimatedCard>
-        );
-      })}
-    </div>
+      {!peutValiderArret(utilisateur?.role) && (
+        <p className="pilotage-form__note">
+          La validation d'un arrêt est réservée au chauffeur affecté, à la mairie et à l'administration.
+        </p>
+      )}
+    </Modal>
   );
 }

@@ -1,0 +1,16 @@
+.ui-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-height: var(--ds-touch-target);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.ui-checkbox__input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ds-brand-text);
+}

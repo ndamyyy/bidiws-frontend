@@ -42,7 +42,7 @@ export function rendreEcran(
   } as AuthContextType;
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  return render(
+  const rendu = render(
     <HashRouter>
       <QueryClientProvider client={cache}>
         <AuthContext.Provider value={auth}>
@@ -56,4 +56,6 @@ export function rendreEcran(
       </QueryClientProvider>
     </HashRouter>
   );
+  /** Le cache, pour provoquer un rafraîchissement comme en usage réel. */
+  return { ...rendu, cache };
 }

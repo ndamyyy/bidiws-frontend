@@ -63,25 +63,12 @@ const THEME_LABEL: Record<Theme, string> = {
 };
 
 // ─────────────────────────────────────────
-// TITRE PAR ROUTE
+// TITRE
 // ─────────────────────────────────────────
 
-const pageTitles: Record<string, { title: string; subtitle: string }> = {
-  "/syndic/dashboard":     { title: "Tableau de bord",  subtitle: "Vue globale des collectes" },
-  "/syndic/tournees":      { title: "Tournées",          subtitle: "Suivi des tournées du jour" },
-  "/syndic/residences":    { title: "Résidences",        subtitle: "Gestion des résidences" },
-  "/syndic/notifications": { title: "Notifications",     subtitle: "Alertes et messages" },
-  "/admin/dashboard":      { title: "Administration",    subtitle: "Gestion globale" },
-  "/admin/users":          { title: "Utilisateurs",      subtitle: "Gestion des comptes" },
-};
-
-// Écrans qui portent leur propre titre (PageHeader) : la barre ne le
-// répète pas.
-const ROUTES_AVEC_EN_TETE = new Set([
-  "/chauffeur/tournee", "/chauffeur/gps",
-  "/gardien/home", "/gardien/alertes", "/gardien/historique",
-  "/habitant/home", "/habitant/calendrier", "/habitant/historique",
-]);
+// Les écrans portent leur propre titre (PageHeader) : la barre ne le
+// répète pas. Seules les routes ci-dessous n'en ont pas.
+const ROUTES_SANS_EN_TETE = new Set(["/profil"]);
 
 // ─────────────────────────────────────────
 // ROUTE NOTIFICATIONS PAR RÔLE
@@ -111,10 +98,6 @@ export default function TopBar({
   const { utilisateur }                = useAuth();
   const { theme, themeResolu, setTheme } = useTheme();
 
-  const page     = pageTitles[location.pathname];
-  const title    = page?.title    ?? "BIDIWS";
-  const subtitle = page?.subtitle ?? "";
-
   const notifRoute = utilisateur
     ? notifRouteByRole[utilisateur.role]
     : undefined;
@@ -138,12 +121,7 @@ export default function TopBar({
       {/* ── Titre ── */}
       {/* Le conteneur reste, vide ou non : il tient la mise en page. */}
       <div className="topbar__titles">
-        {!ROUTES_AVEC_EN_TETE.has(location.pathname) && (
-          <>
-            <div className="topbar__title">{title}</div>
-            {subtitle && <div className="topbar__subtitle">{subtitle}</div>}
-          </>
-        )}
+        {ROUTES_SANS_EN_TETE.has(location.pathname) && <div className="topbar__title">BIDIWS</div>}
       </div>
 
       {/* ── Droite ── */}

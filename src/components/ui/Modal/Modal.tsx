@@ -17,6 +17,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import { IconButton } from "../IconButton/IconButton";
 import "./Modal.css";
 
 export interface ModalProps {
@@ -43,6 +44,10 @@ const elementsFocalisables = (racine: HTMLElement): HTMLElement[] =>
     (el) => el.style.display !== "none" && !el.closest("[hidden]")
   );
 
+// Fenêtres ouvertes, la dernière au-dessus. Une confirmation s'ouvre
+// par-dessus un panneau : seule celle du dessus répond au clavier.
+const pile: string[] = [];
+
 export function Modal({ onClose, title, children, footer, maxWidth = 480, focusInitial }: ModalProps) {
   const carteRef = useRef<HTMLDivElement>(null);
   const corpsRef = useRef<HTMLDivElement>(null);
@@ -64,7 +69,15 @@ export function Modal({ onClose, title, children, footer, maxWidth = 480, focusI
   }, []);
 
   useEffect(() => {
+    pile.push(titreId);
+    return () => {
+      pile.splice(pile.lastIndexOf(titreId), 1);
+    };
+  }, [titreId]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
+      if (pile[pile.length - 1] !== titreId) return;
       if (e.key === "Escape") {
         onClose();
         return;
@@ -93,7 +106,7 @@ export function Modal({ onClose, title, children, footer, maxWidth = 480, focusI
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, titreId]);
 
   return (
     <div className="ui-modal__backdrop" onClick={onClose}>
@@ -110,9 +123,7 @@ export function Modal({ onClose, title, children, footer, maxWidth = 480, focusI
         {title && (
           <div className="ui-modal__header">
             <h2 className="ui-modal__title" id={titreId}>{title}</h2>
-            <button type="button" className="ui-modal__close" onClick={onClose} title="Fermer" aria-label="Fermer">
-              ×
-            </button>
+            <IconButton label="Fermer" size="sm" icon="×" className="ui-modal__close" onClick={onClose} />
           </div>
         )}
 

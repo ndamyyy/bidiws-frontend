@@ -1,0 +1,28 @@
+.ui-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3) var(--ds-space-6);
+  margin: 0 0 var(--ds-space-5);
+  padding: var(--ds-space-3) 0;
+  border-top: 1px solid var(--ds-border);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ui-metrics__item {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.ui-metrics__label {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
+}
+
+.ui-metrics__value {
+  margin: 0;
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-bold);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text);
+  font-variant-numeric: tabular-nums;
+}
