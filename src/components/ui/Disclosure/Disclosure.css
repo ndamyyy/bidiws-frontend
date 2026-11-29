@@ -1,0 +1,27 @@
+.ui-disclosure {
+  margin-top: var(--ds-space-4);
+}
+
+.ui-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-touch-target);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+}
+
+/* display:flex retire le triangle natif : on le redessine. */
+.ui-disclosure__summary::before {
+  content: "▸";
+}
+
+.ui-disclosure[open] > .ui-disclosure__summary::before {
+  content: "▾";
+}
+
+.ui-disclosure__content {
+  padding-top: var(--ds-space-2);
+}

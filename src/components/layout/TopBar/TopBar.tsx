@@ -71,15 +71,17 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   "/syndic/tournees":      { title: "Tournées",          subtitle: "Suivi des tournées du jour" },
   "/syndic/residences":    { title: "Résidences",        subtitle: "Gestion des résidences" },
   "/syndic/notifications": { title: "Notifications",     subtitle: "Alertes et messages" },
-  "/gardien/home":         { title: "Ma résidence",      subtitle: "Statut de la collecte" },
-  "/gardien/alertes":      { title: "Mes alertes",       subtitle: "Notifications de collecte" },
-  "/gardien/historique":   { title: "Historique",        subtitle: "Passages précédents" },
-  "/chauffeur/tournee":    { title: "Ma tournée",        subtitle: "Arrêts à valider" },
-  "/chauffeur/gps":        { title: "GPS",               subtitle: "Trajet de la tournée" },
-  "/habitant/home":        { title: "Accueil",           subtitle: "Prochaine collecte" },
   "/admin/dashboard":      { title: "Administration",    subtitle: "Gestion globale" },
   "/admin/users":          { title: "Utilisateurs",      subtitle: "Gestion des comptes" },
 };
+
+// Écrans qui portent leur propre titre (PageHeader) : la barre ne le
+// répète pas.
+const ROUTES_AVEC_EN_TETE = new Set([
+  "/chauffeur/tournee", "/chauffeur/gps",
+  "/gardien/home", "/gardien/alertes", "/gardien/historique",
+  "/habitant/home", "/habitant/calendrier", "/habitant/historique",
+]);
 
 // ─────────────────────────────────────────
 // ROUTE NOTIFICATIONS PAR RÔLE
@@ -134,9 +136,14 @@ export default function TopBar({
       </button>
 
       {/* ── Titre ── */}
+      {/* Le conteneur reste, vide ou non : il tient la mise en page. */}
       <div className="topbar__titles">
-        <div className="topbar__title">{title}</div>
-        {subtitle && <div className="topbar__subtitle">{subtitle}</div>}
+        {!ROUTES_AVEC_EN_TETE.has(location.pathname) && (
+          <>
+            <div className="topbar__title">{title}</div>
+            {subtitle && <div className="topbar__subtitle">{subtitle}</div>}
+          </>
+        )}
       </div>
 
       {/* ── Droite ── */}

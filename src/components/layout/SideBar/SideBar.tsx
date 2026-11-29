@@ -47,7 +47,7 @@ const getNavItems = (role: Role, nonLuesCount: number): NavItem[] => {
     case 'CHAUFFEUR':
       return [
         { label: "Ma tournée",    path: "/chauffeur/tournee",   icon: "map"   },
-        { label: "GPS",           path: "/chauffeur/gps",       icon: "gps"   },
+        { label: "Trajet",        path: "/chauffeur/gps",       icon: "truck" },
       ];
     case 'HABITANT':
       return [
