@@ -22,17 +22,14 @@ export type BadgeVariant = "success" | "danger" | "info" | "warning" | "neutral"
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
-  /** Petit point plein avant le texte (ex. statut "en cours" pulsant). */
+  /** Petit point plein avant le texte. */
   dot?: boolean;
-  /** Anime le point en pulsation — n'a d'effet qu'avec dot. */
-  pulse?: boolean;
   children: ReactNode;
 }
 
 export function Badge({
   variant = "neutral",
   dot = false,
-  pulse = false,
   className = "",
   children,
   ...rest
@@ -40,7 +37,7 @@ export function Badge({
   const classes = ["ui-badge", `ui-badge--${variant}`, className].filter(Boolean).join(" ");
   return (
     <span className={classes} {...rest}>
-      {dot && <span className={`ui-badge__dot ${pulse ? "ui-badge__dot--pulse" : ""}`} />}
+      {dot && <span className="ui-badge__dot" />}
       {children}
     </span>
   );

@@ -11,13 +11,13 @@
 }
 
 .ui-input--with-trailing {
-  padding-right: 48px;
+  padding-right: calc(var(--ds-touch-target) + var(--ds-space-1));
 }
 
 .ui-field__trailing {
   position: absolute;
   top: 50%;
-  right: 2px;
+  right: 0;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
@@ -31,8 +31,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: var(--ds-touch-target);
+  min-height: var(--ds-touch-target);
   border-radius: var(--ds-radius-sm);
+  color: var(--ds-text-secondary);
   cursor: pointer;
 }

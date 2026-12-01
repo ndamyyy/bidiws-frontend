@@ -5,69 +5,74 @@
 
 .ui-toast-container {
   position: fixed;
-  top: 20px;
-  right: 20px;
+  top: var(--ds-space-5);
+  right: var(--ds-space-5);
   z-index: 400;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: min(360px, calc(100vw - 40px));
+  gap: var(--ds-space-2);
+  max-width: min(360px, calc(100vw - 2 * var(--ds-space-5)));
 }
 
 .ui-toast {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--overlay-10);
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  font-size: 13px;
-  color: var(--text-primary);
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-2) var(--ds-space-4);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border-control);
+  border-left-width: 4px;
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-md);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text);
 }
 
-.ui-toast--success { border-left-color: var(--success); }
-.ui-toast--error   { border-left-color: var(--danger); }
-.ui-toast--info    { border-left-color: var(--info); }
+.ui-toast--success { border-left-color: var(--ds-success-text); }
+.ui-toast--error   { border-left-color: var(--ds-danger-text); }
+.ui-toast--info    { border-left-color: var(--ds-info-text); }
 
 .ui-toast__icon {
   display: flex;
   flex-shrink: 0;
-  margin-top: 1px;
 }
-.ui-toast--success .ui-toast__icon { color: var(--success); }
-.ui-toast--error   .ui-toast__icon { color: var(--danger); }
-.ui-toast--info    .ui-toast__icon { color: var(--info); }
+.ui-toast--success .ui-toast__icon { color: var(--ds-success-text); }
+.ui-toast--error   .ui-toast__icon { color: var(--ds-danger-text); }
+.ui-toast--info    .ui-toast__icon { color: var(--ds-info-text); }
 
 .ui-toast__message {
   flex: 1;
-  line-height: 1.5;
+  line-height: var(--ds-leading-normal);
 }
 
 .ui-toast__close {
+  flex-shrink: 0;
+  min-width: var(--ds-touch-target);
+  min-height: var(--ds-touch-target);
   background: none;
   border: none;
-  color: var(--text-secondary);
-  font-size: 18px;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-lg);
   line-height: 1;
   cursor: pointer;
-  padding: 0 2px;
-  flex-shrink: 0;
-}
-.ui-toast__close:hover {
-  color: var(--text-primary);
 }
 
-@media (max-width: 480px) {
+@media (hover: hover) {
+  .ui-toast__close:hover {
+    background: var(--ds-surface-hover);
+    color: var(--ds-text);
+  }
+}
+
+@media (max-width: 479.98px) {
   .ui-toast-container {
     /* Juste au-dessus de la place d'ActionBar : un toast ne doit couvrir
        ni l'action principale, ni l'information dominante en haut. */
     top: auto;
     bottom: calc(var(--ds-control-lg) + var(--ds-space-6) + env(safe-area-inset-bottom));
-    left: 16px;
-    right: 16px;
+    left: var(--ds-space-4);
+    right: var(--ds-space-4);
     max-width: none;
   }
 }

@@ -49,12 +49,3 @@
   background: currentColor;
   flex-shrink: 0;
 }
-
-.ui-badge__dot--pulse {
-  animation: ui-badge-pulse 1.4s infinite;
-}
-
-@keyframes ui-badge-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.4; }
-}

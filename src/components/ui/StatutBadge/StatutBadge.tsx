@@ -13,7 +13,7 @@ export function StatutBadge({ statut }: { statut: Statut }) {
 
   return (
     // data-statut : permet à une page d'ajuster un statut précis en CSS.
-    <Badge variant={affichage.variante} dot pulse={affichage.pulse} data-statut={statut}>
+    <Badge variant={affichage.variante} dot data-statut={statut}>
       {affichage.libelle}
     </Badge>
   );

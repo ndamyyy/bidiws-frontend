@@ -1,17 +1,16 @@
 /* ============================================================
    BIDIWS — Modal
    Fichier : src/components/ui/Modal/Modal.css
-   Repris de .signalement-modal__backdrop/__card (SignalementForm).
    ============================================================ */
 
 .ui-modal__backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--ds-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--ds-space-5);
   z-index: 300;
 }
 
@@ -56,13 +55,13 @@
 }
 
 .ui-modal__body {
-  color: var(--text-primary);
+  color: var(--ds-text);
 }
 
 .ui-modal__footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-5);
 }

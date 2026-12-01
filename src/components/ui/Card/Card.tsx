@@ -3,41 +3,25 @@
 // Fichier : src/components/ui/Card/Card.tsx
 // ============================================================
 //
-// Conteneur de base repris de .card / .stat-card / .tournee-card /
-// .admin-tournee-card (styles/index.css + pages admin/syndic) : même
-// fond (--bg-card), même bordure (--border-subtle), même radius
-// (--radius-lg) partout — seul le contenu interne varie par page.
-// N'essaie pas de recréer StatCard (icône + valeur + libellé) ni les
-// variantes AnimatedCard (déjà un composant à part, avec Framer
-// Motion) — juste le conteneur commun, en dessous des deux.
+// Le seul conteneur en carte : une surface bordée qui regroupe un bloc
+// (formulaire, panneau). Elle n'est pas cliquable et ne réagit pas au
+// survol : une action passe par un bouton à l'intérieur.
+//
+// Autres responsabilités, à ne pas refaire avec Card :
+//   état dominant d'un écran → StatusPanel ;
+//   suite d'éléments         → List ; données en colonnes → DataTable ;
+//   chiffres clés            → MetricStrip.
 
 import type { HTMLAttributes, ReactNode } from "react";
 import "./Card.css";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  /** Survol avec léger soulèvement + ombre, comme .card--interactive. */
-  interactive?: boolean;
-  /** Padding resserré (listes denses) au lieu du padding standard. */
-  compact?: boolean;
   children: ReactNode;
 }
 
-export function Card({
-  interactive = false,
-  compact = false,
-  className = "",
-  children,
-  ...rest
-}: CardProps) {
-  const classes = [
-    "ui-card",
-    interactive ? "ui-card--interactive" : "",
-    compact ? "ui-card--compact" : "",
-    className,
-  ].filter(Boolean).join(" ");
-
+export function Card({ className = "", children, ...rest }: CardProps) {
   return (
-    <div className={classes} {...rest}>
+    <div className={["ui-card", className].filter(Boolean).join(" ")} {...rest}>
       {children}
     </div>
   );
