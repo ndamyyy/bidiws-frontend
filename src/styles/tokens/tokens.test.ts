@@ -99,25 +99,15 @@ describe.each(Object.entries(THEMES))("contrastes — thème %s", (_nom, jetons)
   });
 });
 
-describe("compatibilité avec les anciens jetons", () => {
-  const clair = declarations(index, '[data-theme="light"]');
-
-  it.each([
-    ["--success", "--ds-success-text"],
-    ["--danger", "--ds-danger-text"],
-    ["--critical", "--ds-danger-text"],
-    ["--alert", "--ds-warning-text"],
-    ["--info", "--ds-info-text"],
-    ["--neutral", "--ds-neutral-text"],
-    ["--text-muted", "--ds-text-muted"],
-  ])("en thème clair, %s suit %s", (ancien, nouveau) => {
-    expect(clair[ancien]).toBe(`var(${nouveau})`);
-  });
-
-  it("charge les jetons et la règle de focus depuis la feuille globale", () => {
+describe("feuille globale", () => {
+  it("charge les jetons et la règle de focus", () => {
     for (const fichier of ["primitives", "semantic", "focus"]) {
       expect(index).toContain(`@import "./tokens/${fichier}.css";`);
     }
+  });
+
+  it("ne définit plus aucune variable : les jetons vivent dans tokens/", () => {
+    expect(index.match(/--[\w-]+\s*:/g)).toBeNull();
   });
 });
 
