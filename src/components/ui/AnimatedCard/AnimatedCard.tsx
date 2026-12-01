@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { ReactNode } from "react";
 import "./AnimatedCard.css";
+import { useMouvementReduit } from "../../../hooks/useMouvementReduit";
 
 interface AnimatedCardProps {
   children: ReactNode;
@@ -20,19 +21,20 @@ export const AnimatedCard = ({
   hoverScale = 1.02,
   glow = true,
 }: AnimatedCardProps) => {
+  const reduit = useMouvementReduit();
   return (
     <motion.div
       className={`animated-card ${className}`}
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduit ? false : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{
+      transition={reduit ? { duration: 0 } : {
         type: "spring",
         stiffness: 350,
         damping: 30,
         delay,
         duration: 0.4,
       }}
-      whileHover={{
+      whileHover={reduit ? undefined : {
         y: -4,
         scale: hoverScale,
         transition: {
@@ -41,7 +43,7 @@ export const AnimatedCard = ({
           damping: 25,
         },
       }}
-      whileTap={{ scale: 0.97 }}
+      whileTap={reduit ? undefined : { scale: 0.97 }}
       onClick={onClick}
       style={{
         boxShadow: glow ? "var(--shadow-glow)" : "none",

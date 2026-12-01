@@ -18,6 +18,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import "./Toast.css";
+import { useMouvementReduit } from "../../../hooks/useMouvementReduit";
 
 export type ToastVariant = "success" | "error" | "info";
 
@@ -59,14 +60,16 @@ export function Toast({ id, variant = "info", message, duration = 4000, onDismis
     return () => clearTimeout(timer);
   }, [id, duration, onDismiss]);
 
+  const reduit = useMouvementReduit();
+
   return (
     <motion.div
       className={`ui-toast ui-toast--${variant}`}
-      layout
-      initial={{ opacity: 0, y: -12, scale: 0.95 }}
+      layout={!reduit}
+      initial={reduit ? false : { opacity: 0, y: -12, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 40, scale: 0.95 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      exit={reduit ? undefined : { opacity: 0, x: 40, scale: 0.95 }}
+      transition={reduit ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       role={variant === "error" ? "alert" : "status"}
     >
       <span className="ui-toast__icon">{ICONS[variant]}</span>

@@ -1,6 +1,7 @@
 // src/components/ui/StaggerContainer/StaggerContainer.tsx
 import { motion } from "framer-motion";
 import { ReactNode } from "react";
+import { useMouvementReduit } from "../../../hooks/useMouvementReduit";
 
 interface StaggerContainerProps {
   children: ReactNode;
@@ -15,13 +16,16 @@ export const StaggerContainer = ({
   staggerDelay = 0.06,
   delayChildren = 0.1,
 }: StaggerContainerProps) => {
+  const reduit = useMouvementReduit();
   return (
     <motion.div
       className={className}
-      initial="initial"
+      initial={reduit ? false : "initial"}
       animate="animate"
-      exit="exit"
-      variants={{
+      exit={reduit ? undefined : "exit"}
+      // Les transitions d'une variante l'emportent sur la prop transition :
+      // sans mouvement, la variante n'en déclare aucune.
+      variants={reduit ? { animate: { opacity: 1, transition: { duration: 0 } } } : {
         initial: { opacity: 0 },
         animate: {
           opacity: 1,
@@ -52,10 +56,11 @@ export const StaggerItem = ({
   children: ReactNode;
   className?: string;
 }) => {
+  const reduit = useMouvementReduit();
   return (
     <motion.div
       className={className}
-      variants={{
+      variants={reduit ? { animate: { opacity: 1, y: 0, transition: { duration: 0 } } } : {
         initial: {
           opacity: 0,
           y: 16,

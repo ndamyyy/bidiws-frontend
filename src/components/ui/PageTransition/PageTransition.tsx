@@ -5,6 +5,7 @@
 
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
+import { useMouvementReduit } from "../../../hooks/useMouvementReduit";
 
 // ─────────────────────────────────────────
 // TRANSITION
@@ -20,13 +21,16 @@ interface PageTransitionProps {
 }
 
 export default function PageTransition({ children }: PageTransitionProps) {
+  // Même élément dans les deux cas : changer de réglage ne remonte pas la
+  // page et ne perd pas une saisie en cours.
+  const reduit = useMouvementReduit();
   return (
     <motion.div
       className="page-transition"
-      initial={{ opacity: 0, y: 8 }}
+      initial={reduit ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={TRANSITION}
+      exit={reduit ? undefined : { opacity: 0, y: -8 }}
+      transition={reduit ? { duration: 0 } : TRANSITION}
     >
       {children}
     </motion.div>
