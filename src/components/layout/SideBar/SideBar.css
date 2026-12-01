@@ -65,6 +65,10 @@
   letter-spacing: -0.3px;
 }
 
+.sidebar__close {
+  margin-left: auto;
+}
+
 .sidebar__logo-text span {
   color: var(--signal);
 }

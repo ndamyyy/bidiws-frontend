@@ -12,6 +12,7 @@ import { Role } from "../../../types";
 
 import  "./TopBar.css";
 import { dateDuJourISO, formatDate, FORMAT_DATE_LONGUE } from "../../../utils/dates";
+import type { Ref } from "react";
 
 // ─────────────────────────────────────────
 // ICÔNES THÈME
@@ -88,9 +89,11 @@ const notifRouteByRole: Partial<Record<Role, string>> = {
 export default function TopBar({
   onMenuClick,
   isSidebarOpen,
+  menuButtonRef,
 }: {
   onMenuClick  : () => void;
   isSidebarOpen: boolean;
+  menuButtonRef: Ref<HTMLButtonElement>;
 }) {
   const location                      = useLocation();
   const navigate                      = useNavigate();
@@ -110,8 +113,11 @@ export default function TopBar({
 
       {/* ── Bouton menu : ouvre/ferme la sidebar ── */}
       <button
+        ref={menuButtonRef}
         className="topbar__menu-btn"
         onClick={onMenuClick}
+        aria-expanded={isSidebarOpen}
+        aria-controls="menu-principal"
         title={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
         aria-label={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
       >

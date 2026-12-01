@@ -19,6 +19,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { IconButton } from "../IconButton/IconButton";
 import "./Modal.css";
+import { elementsFocalisables, retenirFocus } from "../../../utils/focus";
 
 export interface ModalProps {
   onClose: () => void;
@@ -32,17 +33,6 @@ export interface ModalProps {
    * focalisable du contenu, sinon la fenêtre elle-même. */
   focusInitial?: RefObject<HTMLElement | null>;
 }
-
-const FOCALISABLES =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
-  'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// Un élément masqué (input de fichier en display:none) ne peut pas
-// recevoir le focus et casserait le cycle du Tab.
-const elementsFocalisables = (racine: HTMLElement): HTMLElement[] =>
-  [...racine.querySelectorAll<HTMLElement>(FOCALISABLES)].filter(
-    (el) => el.style.display !== "none" && !el.closest("[hidden]")
-  );
 
 // Fenêtres ouvertes, la dernière au-dessus. Une confirmation s'ouvre
 // par-dessus un panneau : seule celle du dessus répond au clavier.
@@ -82,27 +72,7 @@ export function Modal({ onClose, title, children, footer, maxWidth = 480, focusI
         onClose();
         return;
       }
-      const carte = carteRef.current;
-      if (e.key !== "Tab" || !carte) return;
-
-      const elements = elementsFocalisables(carte);
-      if (elements.length === 0) {
-        e.preventDefault();
-        carte.focus();
-        return;
-      }
-      const premier = elements[0];
-      const dernier = elements[elements.length - 1];
-      const actif = document.activeElement;
-      const dehors = !carte.contains(actif) || actif === carte;
-
-      if (e.shiftKey && (dehors || actif === premier)) {
-        e.preventDefault();
-        dernier.focus();
-      } else if (!e.shiftKey && (dehors || actif === dernier)) {
-        e.preventDefault();
-        premier.focus();
-      }
+      if (e.key === "Tab" && carteRef.current) retenirFocus(e, carteRef.current);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

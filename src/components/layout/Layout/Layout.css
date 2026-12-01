@@ -19,6 +19,30 @@
   overflow: clip;
 }
 
+/* ── Lien d'évitement : hors de l'écran tant qu'il n'a pas le focus ── */
+.lien-evitement {
+  position: fixed;
+  top: calc(var(--ds-space-2) + env(safe-area-inset-top));
+  left: var(--ds-space-2);
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--ds-space-4);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  border: 1px solid var(--ds-border-control);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-bold);
+  text-decoration: none;
+  transform: translateY(calc(-100% - 64px - env(safe-area-inset-top)));
+}
+
+.lien-evitement:focus {
+  transform: none;
+}
+
 /* ── Zone contenu principale ── */
 .layout__main {
   flex: 1;
@@ -55,6 +79,14 @@
      overflow qui ferait de ce bloc un conteneur de défilement. */
   overflow-x: hidden;
   overflow-x: clip;
+  /* La barre fixe ne doit pas recouvrir le début du contenu atteint par
+     le lien d'évitement. */
+  scroll-margin-top: calc(var(--topbar-height) + env(safe-area-inset-top));
+}
+
+/* Contour du focus tracé à l'intérieur : à l'extérieur, il serait rogné. */
+.layout__content:focus-visible:focus-visible {
+  outline-offset: calc(-1 * var(--ds-focus-width));
 }
 
 @media (max-width: 768px) {

@@ -3,7 +3,7 @@
 // Fichier : src/components/layout/Layout/Layout.tsx
 // ============================================================
 
-import { Suspense, useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import Sidebar from "../SideBar/SideBar";
@@ -14,8 +14,10 @@ import { LoadingSpinner } from "../../ui/LoadingSpinner/LoadingSpinner";
 import { useAuth } from "../../../hooks/useAuth";
 import { ROLE_ACCENT } from "../../../constants/roleColors";
 import "./Layout.css";
+import { estLargeurMobile, useEstMobile } from "../../../hooks/useEstMobile";
+import { useTiroirModal } from "../../../hooks/useTiroirModal";
 
-const MOBILE_BREAKPOINT = 768;
+const ID_CONTENU = "contenu-principal";
 
 // ─────────────────────────────────────────
 // COMPOSANT
@@ -44,17 +46,26 @@ export default function Layout() {
   // fois par rendu de Layout, donc l'arbre figé par AnimatePresence
   // referme l'ancienne page — pas la nouvelle.
   const outlet = useOutlet();
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > MOBILE_BREAKPOINT);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !estLargeurMobile());
 
-  // Échap referme le tiroir mobile.
-  useEffect(() => {
-    if (!sidebarOpen) return;
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && window.innerWidth <= MOBILE_BREAKPOINT) setSidebarOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sidebarOpen]);
+  // En mobile, le menu ouvert recouvre la page : il retient le focus et
+  // le reste devient inerte (hors de portée du clavier et des lecteurs
+  // d'écran).
+  const estMobile = useEstMobile();
+  const menuModal = estMobile && sidebarOpen;
+  const menuRef = useRef<HTMLElement>(null);
+  const boutonMenuRef = useRef<HTMLButtonElement>(null);
+  const contenuRef = useRef<HTMLElement>(null);
+  const fermerMenu = useCallback(() => setSidebarOpen(false), []);
+  useTiroirModal({ modal: menuModal, ouvert: sidebarOpen, panneauRef: menuRef, retourRef: boutonMenuRef, onClose: fermerMenu });
+
+  // Le lien ne doit pas modifier l'adresse : avec HashRouter,
+  // « #contenu-principal » serait lu comme une route et renverrait à la
+  // connexion.
+  const allerAuContenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    contenuRef.current?.focus();
+  };
 
   // Referme le tiroir au changement de page, mobile uniquement — sur
   // desktop la sidebar est un choix persistant de l'utilisateur, pas
@@ -64,7 +75,7 @@ export default function Layout() {
   const [prevPathname, setPrevPathname] = useState(location.pathname);
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
-    if (window.innerWidth <= MOBILE_BREAKPOINT) {
+    if (estLargeurMobile()) {
       setSidebarOpen(false);
     }
   }
@@ -74,18 +85,22 @@ export default function Layout() {
       className={`layout ${!sidebarOpen ? "layout--sidebar-closed" : ""}`}
       style={accentRole ? ({ "--accent-role": accentRole } as CSSProperties) : undefined}
     >
+      {/* ── Premier élément au clavier : passer le menu et la barre ── */}
+      <a className="lien-evitement" href={`#${ID_CONTENU}`} onClick={allerAuContenu} inert={menuModal}>
+        Aller au contenu principal
+      </a>
 
       {/* ── Sidebar fixe à gauche (tiroir en mobile, repliable en desktop) ── */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar ref={menuRef} isOpen={sidebarOpen} modal={menuModal} onClose={fermerMenu} />
 
       {/* ── Contenu principal ── */}
-      <div className="layout__main">
+      <div className="layout__main" inert={menuModal}>
 
         {/* ── TopBar fixe en haut ── */}
-        <TopBar onMenuClick={() => setSidebarOpen(o => !o)} isSidebarOpen={sidebarOpen} />
+        <TopBar menuButtonRef={boutonMenuRef} onMenuClick={() => setSidebarOpen(o => !o)} isSidebarOpen={sidebarOpen} />
 
         {/* ── Pages (Outlet = la page active) ── */}
-        <main className="layout__content">
+        <main className="layout__content" id={ID_CONTENU} ref={contenuRef} tabIndex={-1}>
           <ErrorBoundary>
             <AnimatePresence mode="wait" initial={false}>
               <PageTransition key={location.pathname}>

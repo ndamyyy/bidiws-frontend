@@ -11,6 +11,9 @@ import { useOfflineQueue } from "../../../hooks/useOfflineQueue";
 import { Role } from "../../../types";
 import "./SideBar.css";
 import { JSX } from "react/jsx-runtime";
+import { IconButton } from "../../ui/IconButton/IconButton";
+import { estLargeurMobile } from "../../../hooks/useEstMobile";
+import type { Ref } from "react";
 
 // ─────────────────────────────────────────
 // TYPES
@@ -120,10 +123,15 @@ const NavIcon = ({ name, active }: { name: string; active: boolean }) => {
 
 export default function Sidebar({
   isOpen,
+  modal,
   onClose,
+  ref,
 }: {
   isOpen : boolean;
+  /** Le menu recouvre la page (mobile, ouvert). */
+  modal  : boolean;
   onClose: () => void;
+  ref   ?: Ref<HTMLElement>;
 }) {
   const navigate                        = useNavigate();
   const location                        = useLocation();
@@ -156,7 +164,14 @@ export default function Sidebar({
   return (
     <>
     {isOpen && <div className="sidebar__backdrop" onClick={onClose} />}
-    <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
+    <aside
+      ref={ref}
+      id="menu-principal"
+      className={`sidebar ${isOpen ? "sidebar--open" : ""}`}
+      role={modal ? "dialog" : undefined}
+      aria-modal={modal || undefined}
+      aria-label={modal ? "Menu principal" : undefined}
+    >
 
       {/* ── Logo ── */}
       <div className="sidebar__logo">
@@ -171,6 +186,11 @@ export default function Sidebar({
         <span className="sidebar__logo-text">
           BIDI<span>WS</span>
         </span>
+        {/* Sans lui, un lecteur d'écran tactile ne pourrait pas refermer le
+            menu : ni touche Échap, ni accès au fond ou à la barre. */}
+        {modal && (
+          <IconButton label="Fermer le menu" icon="×" className="sidebar__close" onClick={onClose} />
+        )}
       </div>
 
       {/* ── Profil ── */}
@@ -178,11 +198,11 @@ export default function Sidebar({
         className="sidebar__user"
         onClick={() => {
           navigate("/profil");
-          if (window.innerWidth <= 768) onClose();
+          if (estLargeurMobile()) onClose();
         }}
         title="Mon profil"
       >
-        <div className={avatarClass}>{initiales}</div>
+        <div className={avatarClass} aria-hidden="true">{initiales}</div>
         <div className="sidebar__user-info">
           <div className="sidebar__user-name">
             {utilisateur.prenom} {utilisateur.nom}
@@ -212,7 +232,7 @@ export default function Sidebar({
                 // Referme le tiroir mobile après sélection, mais pas la
                 // sidebar desktop (repli explicite de l'utilisateur,
                 // pas un overlay à escamoter après navigation).
-                if (window.innerWidth <= 768) onClose();
+                if (estLargeurMobile()) onClose();
               }}
             >
               <NavIcon name={item.icon} active={isActive} />
