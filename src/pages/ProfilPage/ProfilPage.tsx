@@ -11,6 +11,9 @@ import axios from "axios";
 import { useAuth } from "../../hooks/useAuth";
 import { updateMonProfil, changerMonMotDePasse } from "../../api/utilisateurs.api";
 import { Input } from "../../components/ui/Input/Input";
+import { Button } from "../../components/ui/Button/Button";
+import { Card } from "../../components/ui/Card/Card";
+import { FormMessage } from "../../components/ui/FormMessage/FormMessage";
 import type { ApiError, Role } from "../../types";
 import "./ProfilPage.css";
 
@@ -34,15 +37,15 @@ const ROLE_LABEL: Record<Role, string> = {
 // partagé dans le projet, chaque page garde les siennes.
 // ─────────────────────────────────────────
 
-const IconEye = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEye = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
     <circle cx="12" cy="12" r="3"/>
   </svg>
 );
 
-const IconEyeOff = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEyeOff = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
     <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
     <line x1="1" y1="1" x2="23" y2="23"/>
@@ -58,7 +61,7 @@ const ToggleMotDePasse = ({ visible, onToggle }: { visible: boolean; onToggle: (
     title={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
     aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
   >
-    {visible ? <IconEyeOff color="#6b84a3" /> : <IconEye color="#6b84a3" />}
+    {visible ? <IconEyeOff /> : <IconEye />}
   </button>
 );
 
@@ -108,12 +111,12 @@ const InfosSection = () => {
   };
 
   return (
-    <div className="profil__card">
+    <Card className="profil__card">
       <h2 className="profil__card-title">Informations personnelles</h2>
 
       <form onSubmit={handleSubmit}>
-        {error && <div className="profil__error">{error}</div>}
-        {succes && <div className="profil__succes">Profil mis à jour.</div>}
+        {error && <FormMessage>{error}</FormMessage>}
+        {succes && <FormMessage variant="success">Profil mis à jour.</FormMessage>}
 
         <div className="profil__grid">
           <Input
@@ -145,11 +148,11 @@ const InfosSection = () => {
           />
         </div>
 
-        <button className="profil__submit" type="submit" disabled={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? "Enregistrement..." : "Enregistrer"}
-        </button>
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 };
 
@@ -209,12 +212,12 @@ const MotDePasseSection = () => {
   };
 
   return (
-    <div className="profil__card">
+    <Card className="profil__card">
       <h2 className="profil__card-title">Changer le mot de passe</h2>
 
       <form onSubmit={handleSubmit}>
-        {error && <div className="profil__error">{error}</div>}
-        {succes && <div className="profil__succes">Mot de passe modifié.</div>}
+        {error && <FormMessage>{error}</FormMessage>}
+        {succes && <FormMessage variant="success">Mot de passe modifié.</FormMessage>}
 
         <div className="profil__grid">
           <div className="profil__field--full">
@@ -251,11 +254,11 @@ const MotDePasseSection = () => {
           />
         </div>
 
-        <button className="profil__submit" type="submit" disabled={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? "Modification..." : "Changer le mot de passe"}
-        </button>
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 };
 

@@ -13,6 +13,9 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../../../hooks/useAuth";
 import { Input } from "../../../components/ui/Input/Input";
+import { Button } from "../../../components/ui/Button/Button";
+import { Card } from "../../../components/ui/Card/Card";
+import { FormMessage } from "../../../components/ui/FormMessage/FormMessage";
 import type { ApiError } from "../../../types";
 import "./AdminLoginPage.css";
 
@@ -25,22 +28,22 @@ const REDIRECTION_NON_ADMIN_MS = 2500;
 // ICÔNES
 // ─────────────────────────────────────────
 
-const IconShield = ({ color }: { color: string }) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconShield = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/>
     <path d="M9 12l2 2 4-4"/>
   </svg>
 );
 
-const IconEye = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEye = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
     <circle cx="12" cy="12" r="3"/>
   </svg>
 );
 
-const IconEyeOff = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEyeOff = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
     <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
     <line x1="1" y1="1" x2="23" y2="23"/>
@@ -100,10 +103,10 @@ export default function AdminLoginPage() {
 
   return (
     <div className="admin-login">
-      <div className="admin-login__card">
+      <Card className="admin-login__card">
 
         <div className="admin-login__icon">
-          <IconShield color="#39FF8C" />
+          <IconShield />
         </div>
 
         <h1 className="admin-login__title">Administration</h1>
@@ -136,33 +139,26 @@ export default function AdminLoginPage() {
                 title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                 aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               >
-                {showMotDePasse ? <IconEyeOff color="#6b84a3" /> : <IconEye color="#6b84a3" />}
+                {showMotDePasse ? <IconEyeOff /> : <IconEye />}
               </button>
             }
           />
         </div>
 
         {/* ── Erreur ── */}
-        {error && <div className="admin-login__error">{error}</div>}
+        {error && <FormMessage>{error}</FormMessage>}
 
         {/* ── Submit ── */}
-        <button
-          className="admin-login__submit"
-          onClick={handleSubmit}
-          disabled={isLoading}
-        >
-          {isLoading
-            ? <span className="admin-login__spinner" />
-            : <>Accéder à l'administration</>
-          }
-        </button>
+        <Button fullWidth onClick={handleSubmit} loading={isLoading}>
+          Accéder à l'administration
+        </Button>
 
         {/* ── Retour ── */}
         <Link to="/login" className="admin-login__back">
           ← Retour à la connexion
         </Link>
 
-      </div>
+      </Card>
     </div>
   );
 }
