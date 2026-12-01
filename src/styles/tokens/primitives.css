@@ -7,8 +7,6 @@
    passent par les rôles de semantic.css, qui changent avec le thème.
    Les échelles (espacements, rayons, typo…) s'utilisent telles quelles.
 
-   Préfixe --ds- : les anciens jetons de styles/index.css (--signal,
-   --radius-md…) restent en place le temps de la migration.
    ============================================================ */
 
 :root {
@@ -29,6 +27,14 @@
   --ds-palette-red-700:    #B42318;
   --ds-palette-blue-300:   #6CB8FF;
   --ds-palette-blue-700:   #1553C0;
+
+  /* ── Palette : types de collecte (repères des icônes) ── */
+  --ds-palette-leaf-400:   #8BC34A;
+  --ds-palette-leaf-800:   #33691E;
+  --ds-palette-purple-300: #C58BE0;
+  --ds-palette-purple-700: #7B1FA2;
+  --ds-palette-brown-300:  #C69C85;
+  --ds-palette-brown-700:  #6D4C41;
 
   /* ── Palette : neutres clairs ── */
   --ds-palette-white:     #FFFFFF;
@@ -71,6 +77,7 @@
   /* ── Typographie ── */
   --ds-font-ui: "DM Sans", system-ui, sans-serif;
   --ds-font-brand: "Syne", sans-serif; /* marque uniquement */
+  --ds-font-mono: ui-monospace, Consolas, monospace; /* identifiants */
   --ds-text-xs: 0.75rem;   /* 12px : minimum absolu */
   --ds-text-sm: 0.875rem;  /* 14px : texte secondaire, labels */
   --ds-text-md: 1rem;      /* 16px : corps, saisie (évite le zoom iOS) */
@@ -90,8 +97,14 @@
   --ds-control-lg: 56px;     /* action de terrain */
   --ds-touch-target: 44px;   /* minimum au doigt */
 
+  /* ── Dimensions de la structure ── */
+  --ds-sidebar-width: 240px;
+  --ds-topbar-height: 64px;
+  --ds-width-auth: 480px;    /* colonne d'un formulaire de connexion */
+
   /* ── Mouvement ── */
   --ds-duration-fast: 150ms;
+  --ds-duration-drawer: 300ms; /* glissement du menu latéral */
 
   /* ── Points de rupture ──
      Une variable CSS est INTERDITE dans une media query : ces jetons

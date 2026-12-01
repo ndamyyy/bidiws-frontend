@@ -49,6 +49,18 @@
   --ds-info-text: var(--ds-palette-blue-300);
   --ds-neutral-text: var(--ds-palette-navy-200);
 
+  /* Voile derrière une fenêtre ou le menu mobile */
+  --ds-backdrop: rgba(0, 0, 0, 0.55);
+
+  /* Types de collecte : repère d'une icône, toujours doublé d'un nom */
+  --ds-collecte-om: var(--ds-palette-green-soft);
+  --ds-collecte-tri: var(--ds-palette-blue-300);
+  --ds-collecte-verre: var(--ds-palette-amber-300);
+  --ds-collecte-encombrants: var(--ds-palette-purple-300);
+  --ds-collecte-dechets-verts: var(--ds-palette-leaf-400);
+  --ds-collecte-biodechets: var(--ds-palette-brown-300);
+  --ds-collecte-autre: var(--ds-palette-navy-300);
+
   /* Ombres */
   --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --ds-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -81,6 +93,16 @@
   --ds-danger-text: var(--ds-palette-red-700);
   --ds-info-text: var(--ds-palette-blue-700);
   --ds-neutral-text: var(--ds-palette-gray-700);
+
+  --ds-backdrop: rgba(16, 24, 40, 0.5);
+
+  --ds-collecte-om: var(--ds-palette-green-800);
+  --ds-collecte-tri: var(--ds-palette-blue-700);
+  --ds-collecte-verre: var(--ds-palette-amber-800);
+  --ds-collecte-encombrants: var(--ds-palette-purple-700);
+  --ds-collecte-dechets-verts: var(--ds-palette-leaf-800);
+  --ds-collecte-biodechets: var(--ds-palette-brown-700);
+  --ds-collecte-autre: var(--ds-palette-gray-600);
 
   --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --ds-shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);

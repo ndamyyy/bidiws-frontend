@@ -84,6 +84,15 @@ describe.each(Object.entries(THEMES))("contrastes — thème %s", (_nom, jetons)
     }
   });
 
+  it("le compteur de notifications reste lisible", () => {
+    expect(contraste(resoudre(jetons, "--ds-bg"), resoudre(jetons, "--ds-danger-text"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["om", "tri", "verre", "encombrants", "dechets-verts", "biodechets", "autre"])(
+    "le repère de collecte « %s » se distingue du fond",
+    (type) => expect(surLePire(`--ds-collecte-${type}`)).toBeGreaterThanOrEqual(3)
+  );
+
   it("le focus et le contour des contrôles se voient", () => {
     expect(surLePire("--ds-focus-ring")).toBeGreaterThanOrEqual(3);
     expect(surLePire("--ds-border-control", ["--ds-bg", "--ds-surface"])).toBeGreaterThanOrEqual(3);
