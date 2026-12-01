@@ -13,6 +13,9 @@ import axios from "axios";
 import { register } from "../../api/auth.api";
 import { rechercherAdresses } from "../../api/adresse.api";
 import { Input } from "../../components/ui/Input/Input";
+import { Button } from "../../components/ui/Button/Button";
+import { Card } from "../../components/ui/Card/Card";
+import { FormMessage } from "../../components/ui/FormMessage/FormMessage";
 import type { AdresseSuggestion, ApiError, RegisterRequest } from "../../types";
 import "./RegisterPage.css";
 
@@ -24,8 +27,8 @@ const DEBOUNCE_ADRESSE_MS = 350;
 // ICÔNES
 // ─────────────────────────────────────────
 
-const IconTruck = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconTruck = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <rect x="1" y="3" width="15" height="13"/>
     <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
     <circle cx="5.5" cy="18.5" r="2.5"/>
@@ -33,23 +36,23 @@ const IconTruck = ({ color }: { color: string }) => (
   </svg>
 );
 
-const IconEye = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEye = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
     <circle cx="12" cy="12" r="3"/>
   </svg>
 );
 
-const IconEyeOff = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const IconEyeOff = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
     <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
     <line x1="1" y1="1" x2="23" y2="23"/>
   </svg>
 );
 
-const IconCheck = ({ color }: { color: string }) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+const IconCheck = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="20 6 9 17 4 12"/>
   </svg>
 );
@@ -126,9 +129,9 @@ const AdresseField = ({
           <div className="register__adresse-selected-info">
             <div className="register__adresse-selected-label">{selected.label}</div>
           </div>
-          <button type="button" className="register__adresse-changer" onClick={onClear}>
+          <Button variant="secondary" size="sm" onClick={onClear}>
             Changer
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -268,10 +271,6 @@ export default function RegisterPage() {
   return (
     <div className="register">
 
-      {/* ── Orbes décoratifs ── */}
-      <div className="register__orb register__orb--1" />
-      <div className="register__orb register__orb--2" />
-
       {/* ══════════════════════════════
           PANNEAU GAUCHE — Branding
       ══════════════════════════════ */}
@@ -279,7 +278,7 @@ export default function RegisterPage() {
         <div className="register__brand">
           <div className="register__brand-logo">
             <div className="register__brand-icon">
-              <IconTruck color="#4caf50" />
+              <IconTruck />
             </div>
             <span className="register__brand-name">
               BIDI<span>WS</span>
@@ -307,12 +306,12 @@ export default function RegisterPage() {
           PANNEAU DROIT — Formulaire
       ══════════════════════════════ */}
       <div className="register__right">
-        <div className="register__card">
+        <Card className="register__card">
 
           {succes ? (
             <div className="register__succes">
               <div className="register__succes-icon">
-                <IconCheck color="#4caf50" />
+                <IconCheck />
               </div>
               <h2 className="register__card-title">Compte créé !</h2>
               <p className="register__card-subtitle">
@@ -331,9 +330,9 @@ export default function RegisterPage() {
                   charge.
                 </p>
               )}
-              <button className="register__submit" onClick={() => navigate("/login")}>
+              <Button fullWidth onClick={() => navigate("/login")}>
                 Se connecter maintenant
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -386,7 +385,7 @@ export default function RegisterPage() {
                       title={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                       aria-label={showMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >
-                      {showMotDePasse ? <IconEyeOff color="#6b84a3" /> : <IconEye color="#6b84a3" />}
+                      {showMotDePasse ? <IconEyeOff /> : <IconEye />}
                     </button>
                   }
                 />
@@ -406,23 +405,17 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {error && <div className="register__error">{error}</div>}
+              {error && <FormMessage>{error}</FormMessage>}
 
-              <button
-                className="register__submit"
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-              >
+              <Button fullWidth onClick={handleSubmit} loading={isSubmitting}>
                 {isSubmitting ? "Création..." : "Créer mon compte"}
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                className="register__login-link"
-                onClick={() => navigate("/login")}
-              >
-                Déjà un compte ? Se connecter
-              </button>
+              <div className="register__liens">
+                <Button variant="ghost" fullWidth onClick={() => navigate("/login")}>
+                  Déjà un compte ? Se connecter
+                </Button>
+              </div>
             </>
           )}
 
@@ -430,7 +423,7 @@ export default function RegisterPage() {
             BIDIWS v1.0 — Plateforme intelligente de suivi des collectes
           </div>
 
-        </div>
+        </Card>
       </div>
 
     </div>

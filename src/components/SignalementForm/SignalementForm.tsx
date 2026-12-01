@@ -17,6 +17,8 @@ import { createSignalementOffline, OfflineQueuedError } from "../../utils/offlin
 import { Modal } from "../ui/Modal/Modal";
 import { Button } from "../ui/Button/Button";
 import { Select } from "../ui/Select/Select";
+import { FormField } from "../ui/FormField/FormField";
+import { FormMessage } from "../ui/FormMessage/FormMessage";
 import type { ApiError, TypeSignalement } from "../../types";
 import "./SignalementForm.css";
 
@@ -37,7 +39,6 @@ export default function SignalementForm({
   residenceId?: number;
   onClose     : () => void;
 }) {
-  const descriptionId = useId();
   const photoLabelId = useId();
   const [type, setType] = useState<TypeSignalement | "">("");
   const [description, setDescription] = useState<string>("");
@@ -141,19 +142,20 @@ export default function SignalementForm({
     <Modal onClose={onClose} title="Signaler un problème">
         {succes || queued ? (
           <div>
-            <div className="signalement-modal__succes">
+            {/* En file : pas encore reçu par le serveur, donc pas un succès. */}
+            <FormMessage variant={succes ? "success" : "warning"}>
               {succes
                 ? "Votre signalement a bien été envoyé. Merci !"
                 : "Pas de réseau — votre signalement sera envoyé automatiquement dès que la connexion revient."
               }
-            </div>
+            </FormMessage>
             <div className="signalement-modal__actions">
               <Button variant="primary" onClick={onClose}>Fermer</Button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
-            {error && <div className="signalement-modal__error" role="alert">{error}</div>}
+          <form className="signalement-modal__form" onSubmit={handleSubmit}>
+            {error && <FormMessage>{error}</FormMessage>}
 
             <Select
               label="Type de problème"
@@ -163,20 +165,21 @@ export default function SignalementForm({
               onChange={(e) => setType(e.target.value as TypeSignalement)}
             />
 
-            <div className="signalement-modal__field">
-              <label className="signalement-modal__label" htmlFor={descriptionId}>Description (optionnel)</label>
-              <textarea
-                id={descriptionId}
-                className="signalement-modal__textarea"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Décrivez le problème..."
-                rows={3}
-              />
-            </div>
+            <FormField label="Description (optionnel)">
+              {(control) => (
+                <textarea
+                  {...control}
+                  className="ui-control signalement-modal__textarea"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Décrivez le problème..."
+                  rows={3}
+                />
+              )}
+            </FormField>
 
             <div className="signalement-modal__field" role="group" aria-labelledby={photoLabelId}>
-              <span className="signalement-modal__label" id={photoLabelId}>Photo (optionnel)</span>
+              <span className="ui-field__label" id={photoLabelId}>Photo (optionnel)</span>
 
               <input
                 ref={photoInputRef}
