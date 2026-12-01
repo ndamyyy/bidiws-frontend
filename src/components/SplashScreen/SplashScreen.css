@@ -1,38 +1,41 @@
-/* ═══════════════════════════════════════════════════════════════
+/* ============================================================
    BIDIWS — SplashScreen
-   ═══════════════════════════════════════════════════════════════ */
+   ============================================================ */
 
 .splash {
-  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-deep);
+  min-height: 100vh;
+  background: var(--ds-bg);
 }
 
 .splash__logo {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--ds-space-4);
 }
 
 .splash__icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--signal-dim-20), var(--data-dim-15));
-  border: 1.5px solid var(--signal-dim-20);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: var(--ds-control-lg);
+  height: var(--ds-control-lg);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  color: var(--ds-brand-text);
 }
 
 .splash__name {
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -1px;
+  font-family: var(--ds-font-brand);
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-bold);
+  color: var(--ds-text);
 }
-.splash__name span { color: var(--signal); }
+
+.splash__name span {
+  color: var(--ds-brand-text);
+}

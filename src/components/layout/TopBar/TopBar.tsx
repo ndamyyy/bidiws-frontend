@@ -13,13 +13,14 @@ import { Role } from "../../../types";
 import  "./TopBar.css";
 import { dateDuJourISO, formatDate, FORMAT_DATE_LONGUE } from "../../../utils/dates";
 import type { Ref } from "react";
+import { IconButton } from "../../ui/IconButton/IconButton";
 
 // ─────────────────────────────────────────
 // ICÔNES THÈME
 // ─────────────────────────────────────────
 
 const IconMenu = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <line x1="3" y1="6" x2="21" y2="6"/>
     <line x1="3" y1="12" x2="21" y2="12"/>
     <line x1="3" y1="18" x2="21" y2="18"/>
@@ -27,7 +28,7 @@ const IconMenu = () => (
 );
 
 const IconSun = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="4"/>
     <line x1="12" y1="2" x2="12" y2="4"/>
     <line x1="12" y1="20" x2="12" y2="22"/>
@@ -41,8 +42,15 @@ const IconSun = () => (
 );
 
 const IconMoon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+  </svg>
+);
+
+const IconBell = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
   </svg>
 );
 
@@ -112,17 +120,15 @@ export default function TopBar({
     <header className="topbar">
 
       {/* ── Bouton menu : ouvre/ferme la sidebar ── */}
-      <button
+      <IconButton
         ref={menuButtonRef}
         className="topbar__menu-btn"
+        label={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
+        icon={<IconMenu />}
         onClick={onMenuClick}
         aria-expanded={isSidebarOpen}
         aria-controls="menu-principal"
-        title={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
-        aria-label={isSidebarOpen ? "Fermer le menu" : "Ouvrir le menu"}
-      >
-        <IconMenu />
-      </button>
+      />
 
       {/* ── Titre ── */}
       {/* Le conteneur reste, vide ou non : il tient la mise en page. */}
@@ -145,33 +151,27 @@ export default function TopBar({
         <div className="topbar__date">{today}</div>
 
         {/* Bouton thème */}
-        <button
-          className="topbar__theme-btn"
+        <IconButton
+          label={`Basculer le thème (actuellement ${THEME_LABEL[theme]})`}
+          icon={themeResolu === "dark" ? <IconMoon /> : <IconSun />}
           onClick={() => setTheme(NEXT_THEME[theme])}
-          title={`Thème : ${THEME_LABEL[theme]} — cliquer pour changer`}
-          aria-label={`Basculer le thème (actuellement ${THEME_LABEL[theme]})`}
-        >
-          {themeResolu === "dark" ? <IconMoon /> : <IconSun />}
-        </button>
+        />
 
         {/* Bouton notifications */}
         {notifRoute && (
-          <button
+          <IconButton
             className="topbar__notif-btn"
+            label={nonLuesCount > 0 ? `Voir les notifications (${nonLuesCount} non lues)` : "Voir les notifications"}
+            icon={
+              <>
+                <IconBell />
+                {nonLuesCount > 0 && (
+                  <span className="topbar__notif-badge">{nonLuesCount > 9 ? "9+" : nonLuesCount}</span>
+                )}
+              </>
+            }
             onClick={() => navigate(notifRoute)}
-            title="Voir les notifications"
-            aria-label={nonLuesCount > 0 ? `Voir les notifications (${nonLuesCount} non lues)` : "Voir les notifications"}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-            {nonLuesCount > 0 && (
-              <span className="topbar__notif-badge">
-                {nonLuesCount > 9 ? "9+" : nonLuesCount}
-              </span>
-            )}
-          </button>
+          />
         )}
 
       </div>

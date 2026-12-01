@@ -1,38 +1,31 @@
 /* ============================================================
    BIDIWS — TopBar
    Fichier : src/components/layout/TopBar/TopBar.css
+   Les boutons sont des IconButton : seule leur place est ici.
    ============================================================ */
 
 .topbar {
-  min-height: 64px;
-  background: var(--bg-card-glass);
-  border-bottom: 1px solid var(--border-subtle);
+  position: fixed;
+  top: 0;
+  left: var(--ds-sidebar-width);
+  right: 0;
+  z-index: 99;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 28px;
-  /* env(safe-area-inset-top) vaut 0 hors écran à encoche — aucun
-     changement sur desktop. Sur un écran à encoche, ce padding pousse
-     le contenu de la topbar sous l'encoche tout en laissant son fond
-     (position:fixed, top:0) remonter jusqu'en haut de l'écran, plutôt
-     qu'un bandeau vide de la couleur de fond de page au-dessus.
-     height→min-height : laisse ce padding s'ajouter à la hauteur
-     réelle au lieu de comprimer le contenu (box-sizing:border-box
-     global) — .layout__content (Layout.css) suit avec le même
-     calc(--topbar-height + inset) pour continuer à dégager pile. */
+  min-height: var(--ds-topbar-height);
+  padding: 0 var(--ds-space-5);
+  /* env(safe-area-inset-top) vaut 0 hors écran à encoche. Sinon le
+     contenu descend sous l'encoche et le fond remonte jusqu'en haut ;
+     .layout__content (Layout.css) suit avec le même calcul. */
   padding-top: env(safe-area-inset-top);
-  position: fixed;
-  top: 0;
-  left: 240px;
-  right: 0;
-  z-index: 99;
-  backdrop-filter: blur(12px);
-  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+  transition: left var(--ds-duration-drawer) ease;
 }
 
-/* Sidebar repliée en desktop : la topbar reprend toute la largeur.
-   Classe posée sur .layout par Layout.tsx. Sans effet en mobile, où
-   le bloc responsive plus bas force déjà left:0 en permanence. */
+/* Menu replié en bureau (classe posée par Layout) ; sans effet en
+   mobile, où left vaut déjà 0. */
 .layout--sidebar-closed .topbar {
   left: 0;
 }
@@ -41,146 +34,74 @@
   min-width: 0;
 }
 
-/* ─── Bouton menu : ouvre/ferme la sidebar (desktop et mobile) ─── */
 .topbar__menu-btn {
-  display: flex;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
-  flex-shrink: 0;
-  margin-right: 12px;
-}
-.topbar__menu-btn:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-default);
+  margin-right: var(--ds-space-3);
 }
 
-/* ─── Titre de la page ─── */
 .topbar__title {
-  font-family: "Syne", sans-serif;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.3px;
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-bold);
+  color: var(--ds-text);
 }
 
-.topbar__subtitle {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 1px;
-  font-weight: 400;
-}
-
-/* ─── Droite — actions ─── */
 .topbar__right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ds-space-3);
 }
 
-/* ─── Bouton thème ─── */
-.topbar__theme-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
-}
-
-.topbar__theme-btn:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-default);
-}
-
-/* ─── Bouton notification ─── */
 .topbar__notif-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
-}
-
-.topbar__notif-btn:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-default);
 }
 
 .topbar__notif-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--critical);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  top: calc(-1 * var(--ds-space-1));
+  right: calc(-1 * var(--ds-space-1));
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--bg-elevated);
+  min-width: 20px;
+  height: 20px;
+  background: var(--ds-danger-text);
+  border: 2px solid var(--ds-surface);
+  border-radius: var(--ds-radius-full);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-bold);
+  line-height: 1;
+  color: var(--ds-bg);
 }
 
-/* ─── Date ─── */
 .topbar__date {
-  font-size: 12px;
-  color: var(--text-secondary);
-  padding: 6px 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
 }
 
-/* ─── Live indicator ─── */
 .topbar__live {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--signal);
-  letter-spacing: 0.06em;
+  gap: var(--ds-space-2);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-brand-text);
 }
 
 .topbar__live-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: var(--success);
-  animation: livePulse 1.4s infinite;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-success-text);
 }
 
-@keyframes livePulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%       { opacity: 0.5; transform: scale(0.85); }
-}
-
-/* ─── Responsive ─── */
 @media (max-width: 768px) {
   .topbar {
     left: 0;
-    padding: 0 16px;
-    /* Le raccourci padding ci-dessus remettrait padding-top à 0 —
-       c'est justement sur mobile (écrans à encoche) que ça compte. */
+    padding: 0 var(--ds-space-4);
+    /* Le raccourci padding remettrait padding-top à 0. */
     padding-top: env(safe-area-inset-top);
   }
   .topbar__date,

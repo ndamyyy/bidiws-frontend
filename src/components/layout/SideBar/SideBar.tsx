@@ -3,7 +3,6 @@
 // Fichier : src/components/layout/Sidebar/Sidebar.tsx
 // ============================================================
 
-import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { useNotifications } from "../../../hooks/useNotifications";
@@ -95,7 +94,7 @@ const roleLabel: Record<Role, string> = {
 
 const NavIcon = ({ name, active }: { name: string; active: boolean }) => {
   // Actif : la couleur du libellé, dont le contraste est assuré.
-  const color = active ? "currentColor" : "var(--text-secondary)";
+  const color = active ? "currentColor" : "var(--ds-text-secondary)";
   const icons: Record<string, JSX.Element> = {
     grid:  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
     truck: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
@@ -139,27 +138,12 @@ export default function Sidebar({
   const { nonLuesCount, wsConnected }   = useNotifications();
   const { pendingCount, isReplaying }   = useOfflineQueue();
 
-  // Bump du badge uniquement quand nonLuesCount AUGMENTE (nouvelle
-  // notif reçue en WebSocket) — pas à chaque rendu, pas en boucle.
-  const [isBumping, setIsBumping]       = useState(false);
-  const prevCountRef                    = useRef(nonLuesCount);
-  useEffect(() => {
-    if (nonLuesCount > prevCountRef.current) {
-      setIsBumping(true);
-      const timer = setTimeout(() => setIsBumping(false), 300);
-      prevCountRef.current = nonLuesCount;
-      return () => clearTimeout(timer);
-    }
-    prevCountRef.current = nonLuesCount;
-  }, [nonLuesCount]);
-
   if (!utilisateur) return null;
 
   const navItems = getNavItems(utilisateur.role, nonLuesCount);
 
   // Initiales pour l'avatar
   const initiales = `${utilisateur.prenom[0]}${utilisateur.nom[0]}`.toUpperCase();
-  const avatarClass = `sidebar__user-avatar sidebar__user-avatar--${utilisateur.role.toLowerCase()}`;
 
   return (
     <>
@@ -176,7 +160,7 @@ export default function Sidebar({
       {/* ── Logo ── */}
       <div className="sidebar__logo">
         <div className="sidebar__logo-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4caf50" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <rect x="1" y="3" width="15" height="13"/>
             <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
             <circle cx="5.5" cy="18.5" r="2.5"/>
@@ -202,7 +186,7 @@ export default function Sidebar({
         }}
         title="Mon profil"
       >
-        <div className={avatarClass} aria-hidden="true">{initiales}</div>
+        <div className="sidebar__user-avatar" aria-hidden="true">{initiales}</div>
         <div className="sidebar__user-info">
           <div className="sidebar__user-name">
             {utilisateur.prenom} {utilisateur.nom}
@@ -238,7 +222,7 @@ export default function Sidebar({
               <NavIcon name={item.icon} active={isActive} />
               <span>{item.label}</span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className={`sidebar__nav-badge ${isBumping ? "sidebar__nav-badge--bump" : ""}`}>
+                <span className="sidebar__nav-badge">
                   {item.badge}
                 </span>
               )}
@@ -256,7 +240,7 @@ export default function Sidebar({
       {/* ── File hors-ligne : actions en attente de connexion ── */}
       {pendingCount > 0 && (
         <div className="sidebar__offline-status">
-          <span className={`sidebar__offline-dot ${isReplaying ? "sidebar__offline-dot--replaying" : ""}`} />
+          <span className="sidebar__offline-dot" />
           <span>
             {isReplaying
               ? "Envoi des actions en attente..."

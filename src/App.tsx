@@ -4,8 +4,7 @@
 // ============================================================
 
 import { Suspense, lazy } from "react";
-import { HashRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -23,9 +22,8 @@ import { Toast, ToastContainer } from "./components/ui/Toast/Toast";
 // LoginPage reste en import direct : première page vue par tout le
 // monde, aucun gain à la rendre paresseuse.
 import LoginPage from "./pages/LoginPage/LoginPage";
-import { LoadingSpinner } from "./components/ui/LoadingSpinner/LoadingSpinner";
+import { LoadingState } from "./components/ui/LoadingState/LoadingState";
 import SplashScreen from "./components/SplashScreen/SplashScreen";
-import PageTransition from "./components/ui/PageTransition/PageTransition";
 
 // ─── Layout ────────────────────────────────────────────────
 import Layout from "./components/layout/Layout/Layout";
@@ -136,7 +134,6 @@ function ToastHost() {
 
 function AppShell() {
   const { isInitializing } = useAuth();
-  const location = useLocation();
 
   if (isInitializing) {
     return <SplashScreen />;
@@ -149,28 +146,15 @@ function AppShell() {
         <Routes>
 
               {/* ── Route publique ── */}
-              <Route
-                path="/login"
-                element={
-                  <AnimatePresence mode="wait" initial={false}>
-                    <PageTransition key={location.pathname}>
-                      <LoginPage />
-                    </PageTransition>
-                  </AnimatePresence>
-                }
-              />
+              <Route path="/login" element={<LoginPage />} />
 
               {/* ── Connexion administrateur (page dédiée) ── */}
               <Route
                 path="/admin/login"
                 element={
-                  <AnimatePresence mode="wait" initial={false}>
-                    <PageTransition key={location.pathname}>
-                      <Suspense fallback={<LoadingSpinner />}>
-                        <AdminLoginPage />
-                      </Suspense>
-                    </PageTransition>
-                  </AnimatePresence>
+                  <Suspense fallback={<LoadingState layout="page" />}>
+                    <AdminLoginPage />
+                  </Suspense>
                 }
               />
 
@@ -178,13 +162,9 @@ function AppShell() {
               <Route
                 path="/register"
                 element={
-                  <AnimatePresence mode="wait" initial={false}>
-                    <PageTransition key={location.pathname}>
-                      <Suspense fallback={<LoadingSpinner />}>
-                        <RegisterPage />
-                      </Suspense>
-                    </PageTransition>
-                  </AnimatePresence>
+                  <Suspense fallback={<LoadingState layout="page" />}>
+                    <RegisterPage />
+                  </Suspense>
                 }
               />
 

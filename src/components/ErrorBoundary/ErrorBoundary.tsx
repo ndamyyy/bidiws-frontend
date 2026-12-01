@@ -9,6 +9,8 @@
 // ============================================================
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "../ui/Button/Button";
+import { Card } from "../ui/Card/Card";
 import "./ErrorBoundary.css";
 
 interface Props {
@@ -38,15 +40,13 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="error-boundary">
-          <div className="error-boundary__card">
+          <Card className="error-boundary__card">
             <h1 className="error-boundary__title">Une erreur est survenue</h1>
             <p className="error-boundary__text">
               Quelque chose s'est mal passé pendant l'affichage de cette page.
             </p>
-            <button className="error-boundary__button" onClick={this.handleReload}>
-              Recharger la page
-            </button>
-          </div>
+            <Button onClick={this.handleReload}>Recharger la page</Button>
+          </Card>
         </div>
       );
     }
